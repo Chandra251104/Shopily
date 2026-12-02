@@ -219,6 +219,49 @@ class InventoryAndCheckoutTest extends TestCase
         ]);
     }
 
+    public function test_checkout_rolls_back_order_and_stock_when_midtrans_snap_creation_fails(): void
+    {
+        Http::fake([
+            'https://app.sandbox.midtrans.com/*' => Http::response([
+                'message' => 'Snap unavailable',
+            ], 500),
+        ]);
+
+        $owner = User::factory()->create();
+        $token = $owner->createToken('owner')->plainTextToken;
+        $store = $this->withToken($token)->postJson('/api/v1/auth/stores', [
+            'name' => 'Snap Failure Store',
+        ])->assertCreated()->json('data');
+        $product = $this->withToken($token)->postJson("/api/v1/stores/{$store['slug']}/products", [
+            'name' => 'Snap Failure Product',
+            'base_price' => 50000,
+            'sku' => 'SNAP-FAIL-1',
+            'stock' => 4,
+        ])->assertCreated()->json('data');
+
+        $this->postJson("/api/v1/storefront/{$store['slug']}/checkout", [
+            'customer_name' => 'Buyer',
+            'customer_email' => 'snap-failure@example.com',
+            'shipping_address' => [
+                'recipient' => 'Buyer',
+                'phone' => '0812345678',
+                'address' => 'Test Street',
+                'city' => 'Jakarta',
+                'postal_code' => '10000',
+            ],
+            'items' => [
+                ['product_variant_id' => $product['variants'][0]['id'], 'quantity' => 2],
+            ],
+        ])->assertStatus(502)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Checkout could not initialize payment. No order was placed and reserved stock was restored. Please try again.');
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseMissing('customers', ['email' => 'snap-failure@example.com']);
+        $this->assertSame(4, ProductVariant::withoutGlobalScopes()->findOrFail($product['variants'][0]['id'])->stock);
+    }
+
     public function test_expired_payment_webhook_cancels_order_and_restores_inventory(): void
     {
         Http::fake([

@@ -7,11 +7,24 @@ use App\Models\Order;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class CheckoutCustomerAssociationTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.midtrans.server_key' => 'SB-Mid-server-TESTKEY']);
+        Http::fake([
+            'https://app.sandbox.midtrans.com/*' => Http::response([
+                'token' => 'snap-customer-test-token',
+                'redirect_url' => 'https://app.sandbox.midtrans.com/snap/test',
+            ], 201),
+        ]);
+    }
 
     public function test_verified_matching_account_email_is_associated_and_order_appears_in_history(): void
     {

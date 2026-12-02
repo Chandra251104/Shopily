@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\PaymentInitializationException;
 use App\Models\Order;
 use App\Models\Store;
 use App\Services\MidtransService;
@@ -10,6 +11,7 @@ use App\Services\OrderService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class CheckoutController extends Controller
@@ -39,22 +41,36 @@ class CheckoutController extends Controller
         ]);
 
         $authUser = $request->user('sanctum');
-        $result = $this->orderService->createOrderFromCheckout($store, $validated, $authUser);
+
+        try {
+            [$result, $payment] = DB::transaction(function () use ($store, $validated, $authUser) {
+                $result = $this->orderService->createOrderFromCheckout($store, $validated, $authUser);
+
+                if (! $this->midtransService->isConfigured()) {
+                    throw new PaymentInitializationException('Payment is not configured.', 503);
+                }
+
+                try {
+                    $payment = $this->midtransService->createSnapTransaction($result['order'], $result['payment']);
+                } catch (Throwable $exception) {
+                    throw new PaymentInitializationException('Midtrans Snap transaction creation failed.', previous: $exception);
+                }
+
+                return [$result, $payment];
+            });
+        } catch (PaymentInitializationException $exception) {
+            $message = $exception->httpStatus === 503
+                ? 'Checkout is unavailable because payment is not configured. No order was placed and reserved stock was restored.'
+                : 'Checkout could not initialize payment. No order was placed and reserved stock was restored. Please try again.';
+
+            return ApiResponse::error(
+                $message,
+                $exception->httpStatus
+            );
+        }
 
         /** @var Order $order */
         $order = $result['order'];
-        $payment = $result['payment'];
-        $paymentError = null;
-
-        if ($this->midtransService->isConfigured()) {
-            try {
-                $payment = $this->midtransService->createSnapTransaction($order, $payment);
-            } catch (Throwable $e) {
-                $paymentError = 'Unable to initialize Midtrans Snap transaction: '.$e->getMessage();
-            }
-        } else {
-            $paymentError = 'Midtrans Sandbox server key is not configured on backend.';
-        }
 
         return ApiResponse::success([
             'order' => $order->fresh(['items', 'customer', 'latestPayment']),
@@ -65,7 +81,6 @@ class CheckoutController extends Controller
                 'snap_redirect_url' => $payment->snap_redirect_url,
                 'transaction_status' => $payment->transaction_status,
                 'gross_amount' => $payment->gross_amount,
-                'gateway_warning' => $paymentError,
             ],
         ], 'Order placed.', 201);
     }
