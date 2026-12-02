@@ -85,7 +85,7 @@ export default function PlatformAdminPage() {
     nextStatus: 'active' | 'suspended' | 'deactivated';
   } | null>(null);
   const [mutating, setMutating] = useState(false);
-  const [platformNameInput, setPlatformNameInput] = useState('StoreOS Commerce Cloud');
+  const [platformNameInput, setPlatformNameInput] = useState('Shopily Commerce Cloud');
 
   const loadTabData = useCallback(async () => {
     try {
@@ -155,8 +155,8 @@ export default function PlatformAdminPage() {
             Only Super Administrators can access platform-level controls.
           </p>
           <div className="flex justify-center gap-2">
-            <Link href="/login">
-              <Button size="sm">Sign In</Button>
+            <Link href="/platform/login">
+              <Button size="sm">Masuk admin platform</Button>
             </Link>
             <Link href="/">
               <Button size="sm" variant="secondary">Back Home</Button>
@@ -232,7 +232,7 @@ export default function PlatformAdminPage() {
         <div className="h-16 px-5 flex items-center gap-2.5 border-b border-white/10">
           <ShieldCheck className="h-5 w-5 text-indigo-400" />
           <div>
-            <p className="text-sm font-semibold text-white leading-none">StoreOS</p>
+            <p className="text-sm font-semibold text-white leading-none">Shopily</p>
             <p className="text-[11px] text-slate-400">Platform Super Admin</p>
           </div>
         </div>

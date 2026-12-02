@@ -88,11 +88,20 @@ class ProductController extends Controller
         }
 
         $product = DB::transaction(function () use ($request, $store, $validated) {
-            $slug = $this->uniqueSlug($store->id, $validated['slug'] ?? $validated['name']);
+            $lockedStore = Store::query()->whereKey($store->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedStore->products()->count() >= $lockedStore->productLimit()) {
+                abort(response()->json([
+                    'success' => false,
+                    'message' => ucfirst($lockedStore->plan).' plan allows up to '.$lockedStore->productLimit().' products. Upgrade your plan to add more.',
+                ], 422));
+            }
+
+            $slug = $this->uniqueSlug($lockedStore->id, $validated['slug'] ?? $validated['name']);
             $hasVariants = ! empty($validated['variants']) && count($validated['variants']) > 1;
 
             $product = Product::create([
-                'store_id' => $store->id,
+                'store_id' => $lockedStore->id,
                 'category_id' => $validated['category_id'] ?? null,
                 'name' => $validated['name'],
                 'slug' => $slug,
@@ -109,14 +118,14 @@ class ProductController extends Controller
                 'sku' => $validated['sku'] ?? strtoupper(Str::slug($product->name, '')).'-'.strtoupper(Str::random(4)),
                 'price' => $validated['base_price'],
                 'stock' => (int) ($validated['stock'] ?? 0),
-                'low_stock_threshold' => (int) ($validated['low_stock_threshold'] ?? ($store->settings['low_stock_threshold'] ?? 5)),
+                'low_stock_threshold' => (int) ($validated['low_stock_threshold'] ?? ($lockedStore->settings['low_stock_threshold'] ?? 5)),
                 'options' => null,
             ]];
 
             foreach ($variantsInput as $vData) {
                 $stock = (int) ($vData['stock'] ?? 0);
                 $variant = ProductVariant::create([
-                    'store_id' => $store->id,
+                    'store_id' => $lockedStore->id,
                     'product_id' => $product->id,
                     'name' => $vData['name'],
                     'sku' => $vData['sku'],
@@ -130,7 +139,7 @@ class ProductController extends Controller
 
                 if ($stock > 0) {
                     InventoryMovement::create([
-                        'store_id' => $store->id,
+                        'store_id' => $lockedStore->id,
                         'product_variant_id' => $variant->id,
                         'user_id' => $request->user()->id,
                         'type' => InventoryMovement::TYPE_INITIAL,

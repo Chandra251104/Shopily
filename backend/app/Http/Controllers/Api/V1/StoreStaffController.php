@@ -42,6 +42,17 @@ class StoreStaffController extends Controller
         ]);
 
         $member = DB::transaction(function () use ($store, $validated) {
+            $lockedStore = Store::query()->whereKey($store->id)->lockForUpdate()->firstOrFail();
+
+            $staffCount = $lockedStore->members()->where('role', StoreMember::ROLE_STAFF)->count();
+            if ($staffCount >= $lockedStore->staffLimit()) {
+                $staffLabel = $lockedStore->staffLimit() === 1 ? 'additional staff member' : 'additional staff members';
+                abort(response()->json([
+                    'success' => false,
+                    'message' => ucfirst($lockedStore->plan).' plan allows up to '.$lockedStore->staffLimit().' '.$staffLabel.'. Upgrade your plan to add more.',
+                ], 422));
+            }
+
             $email = strtolower($validated['email']);
             $user = User::query()->where('email', $email)->first();
 
@@ -63,7 +74,7 @@ class StoreStaffController extends Controller
             }
 
             return StoreMember::create([
-                'store_id' => $store->id,
+                'store_id' => $lockedStore->id,
                 'user_id' => $user->id,
                 'role' => StoreMember::ROLE_STAFF,
                 'permissions' => array_values(array_unique($validated['permissions'])),

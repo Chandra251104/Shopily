@@ -1,4 +1,4 @@
-# StoreOS Database Design & Entity Relationship Diagram
+# Shopily Database Design & Entity Relationship Diagram
 
 ## 1. Entity Relationship Diagram (Mermaid)
 

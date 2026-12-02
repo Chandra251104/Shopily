@@ -12,6 +12,7 @@ export interface StoreSummary {
   phone?: string | null;
   address?: string | null;
   currency: string;
+  plan?: 'starter' | 'growth';
   status: 'active' | 'suspended' | 'deactivated';
   settings?: {
     flat_shipping_fee?: number;

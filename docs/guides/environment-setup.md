@@ -1,4 +1,4 @@
-# StoreOS Environment Audit & Setup Guide
+# Shopily Environment Audit & Setup Guide
 
 ## 1. macOS Environment Audit (Phase 1)
 

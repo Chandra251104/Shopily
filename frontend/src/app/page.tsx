@@ -1,13 +1,20 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { Store as StoreIcon, ArrowRight, ShieldCheck, Layers, CreditCard, BarChart3 } from 'lucide-react';
+import { ArrowRight, Check, Package, ShoppingBag, Store as StoreIcon, Users } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { StoreSummary } from '@/lib/types';
 import { useAuth } from '@/lib/auth-context';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
+
+const demoProducts = [
+  { name: 'Kemeja linen Nara', price: 'Rp289.000', image: 'https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=700&q=80', alt: 'Kemeja linen warna netral' },
+  { name: 'Tas bahu quilted hitam', price: 'Rp175.000', image: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=700&q=80', alt: 'Tas bahu hitam bermotif quilt dengan rantai emas' },
+  { name: 'Sepatu lari merah', price: 'Rp329.000', image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=700&q=80', alt: 'Sepatu lari merah' },
+];
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -21,185 +28,134 @@ export default function HomePage() {
       setStores(result);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load active storefronts.');
+      setError(err instanceof Error ? err.message : 'Daftar toko belum dapat dimuat.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => { void loadStores(); }, [loadStores]);
-
   const firstStoreSlug = user?.store_memberships?.[0]?.store?.slug;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm">
-              S
-            </div>
-            <span className="font-semibold text-slate-900">StoreOS</span>
-            <span className="hidden sm:inline text-xs text-slate-400 border-l border-slate-200 pl-2.5">
-              Multi-Tenant Commerce SaaS
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2.5">
+    <div className="shopily-home min-h-screen bg-[#f7f8f5] text-[#17324d]">
+      <header className="sticky top-0 z-30 border-b border-[#dce3e4] bg-[#f7f8f5]/95 backdrop-blur">
+        <div className="shopily-home-header-inner mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link href="/" className="flex min-h-11 items-center gap-2.5" aria-label="Shopily, halaman depan">
+            <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-[#17324d] text-sm font-bold text-white">S</span>
+            <span className="text-lg font-semibold tracking-tight">Shopily</span>
+          </Link>
+          <nav className="flex items-center gap-1 sm:gap-3" aria-label="Navigasi utama">
+            <Link href="/pricing" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-[#445b6c] hover:bg-white">Paket</Link>
             {user ? (
-              <>
-                {user.is_platform_admin && (
-                  <Link
-                    href="/platform"
-                    className="px-3 py-2 rounded-lg text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100"
-                  >
-                    Platform Admin
-                  </Link>
-                )}
-                <Link
-                  href={firstStoreSlug ? `/admin/${firstStoreSlug}` : '/admin'}
-                  className="px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800"
-                >
-                  Open Dashboard
-                </Link>
-              </>
+              <Link href={firstStoreSlug ? `/admin/${firstStoreSlug}` : '/admin'} className="inline-flex min-h-11 items-center rounded-lg bg-[#256d85] px-4 text-sm font-semibold text-white hover:bg-[#1d596e]">Buka dasbor</Link>
             ) : (
               <>
-                <Link
-                  href="/login"
-                  className="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  href="/register"
-                  className="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-white hover:bg-slate-800"
-                >
-                  Launch Store
-                </Link>
+                <Link href="/login" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-[#445b6c] hover:bg-white">Masuk</Link>
+                <Link href="/register" className="inline-flex min-h-11 items-center rounded-lg bg-[#256d85] px-4 text-sm font-semibold text-white hover:bg-[#1d596e]">Buat toko</Link>
               </>
             )}
-          </div>
+          </nav>
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-12 space-y-12">
-        {/* Hero */}
-        <section className="rounded-3xl bg-slate-900 text-white p-8 sm:p-12 shadow-sm">
-          <div className="max-w-2xl space-y-4">
-            <span className="inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-slate-200">
-              Multi-Tenant SaaS • Laravel + Next.js + Midtrans Sandbox
-            </span>
-            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight">
-              Launch and scale independent online stores in one unified commerce platform.
+      <main className="min-w-0 overflow-x-clip">
+        <section className="shopily-home-hero mx-auto grid min-w-0 max-w-7xl grid-cols-1 items-center gap-9 px-4 pb-12 pt-9 sm:px-6 sm:pb-16 sm:pt-14 lg:grid-cols-[0.88fr_1.12fr] lg:gap-14 lg:py-16">
+          <div className="min-w-0 max-w-xl">
+            <p className="mb-3 text-sm font-semibold text-[#256d85]">Untuk toko baju, skincare, dan makanan kemasan</p>
+            <h1 className="w-full max-w-full text-[2rem] font-semibold leading-[1.12] tracking-[-0.045em] text-[#17324d] sm:max-w-none sm:text-5xl lg:text-[3.45rem]">
+              Produk dan pesanan rapi. Stok mudah dipantau.
             </h1>
-            <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-              Every merchant gets an isolated store admin, SKU & inventory tracking, order
-              fulfillment, customer CRM, real-time analytics, and a live customer storefront at{' '}
-              <code className="text-white font-mono text-xs bg-white/10 px-1.5 py-0.5 rounded">
-                /store/&#123;slug&#125;
-              </code>
-              .
+            <p className="mt-5 max-w-lg text-base leading-7 text-[#536874]">
+              Buka etalase online sendiri. Catat produk dan harga, cek pesanan masuk, lalu siapkan barang tanpa berpindah-pindah aplikasi.
             </p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link
-                href="/register"
-                className="inline-flex items-center gap-2 rounded-xl bg-white text-slate-900 px-5 py-2.5 text-sm font-semibold hover:bg-slate-100"
-              >
-                <span>Create Your Store</span>
-                <ArrowRight className="h-4 w-4" />
+            <div className="mt-7 flex flex-col gap-3 min-[430px]:flex-row">
+              <Link href="/register" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#256d85] px-5 text-base font-semibold text-white hover:bg-[#1d596e]">
+                Mulai buat toko <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/20 text-white px-5 py-2.5 text-sm font-medium hover:bg-white/10"
-              >
-                <span>Merchant / Admin Sign In</span>
+              <Link href="/pricing" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[#bfcdd0] bg-white px-5 text-base font-semibold text-[#17324d] hover:bg-[#f0f4f3]">
+                Lihat paket
               </Link>
+            </div>
+            <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#536874]">
+              <span className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-[#256d85]" /> Etalase toko sendiri</span>
+              <span className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-[#256d85]" /> Pesanan tercatat</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-10 pt-8 border-t border-white/10 text-xs text-slate-300">
-            <div className="flex items-start gap-2.5">
-              <Layers className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-white">Tenant Isolation</p>
-                <p className="mt-0.5">Strict store-scoped queries, policies & middleware.</p>
+          <div className="shopily-home-preview relative mx-auto w-full min-w-0 max-w-[690px] pb-4 sm:pb-7">
+            <div className="rounded-[20px] bg-[#17324d] p-2.5 shadow-[0_24px_55px_-30px_rgba(23,50,77,0.5)] sm:rounded-[24px] sm:p-3">
+              <div className="overflow-hidden rounded-[13px] bg-white sm:rounded-[16px]">
+                <div className="flex h-10 items-center justify-between border-b border-[#e7ecea] px-3 sm:h-12 sm:px-5">
+                  <div className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#e9f1ef] text-[11px] font-bold text-[#256d85]">L</span><span className="text-xs font-semibold text-[#17324d] sm:text-sm">Loka Pagi</span></div>
+                  <div className="hidden items-center gap-4 text-[11px] text-[#66727b] sm:flex"><span>Kemeja</span><span>Tas</span><span>Tentang kami</span></div>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f2f5f2] text-[#17324d]"><ShoppingBag className="h-4 w-4" /></span>
+                </div>
+                <div className="shopily-home-preview-grid grid grid-cols-2 gap-3 p-3 sm:gap-4 sm:p-5">
+                  <div className="col-span-2 flex items-end justify-between rounded-xl bg-[#e8f0ed] px-3 py-3 sm:px-5 sm:py-4">
+                    <div><p className="text-[11px] text-[#536874] sm:text-xs">Koleksi baru</p><p className="mt-1 text-sm font-semibold text-[#17324d] sm:text-lg">Nyaman dipakai seharian</p></div>
+                    <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-[#256d85] sm:text-xs">Lihat koleksi</span>
+                  </div>
+                  {demoProducts.map((product) => (
+                    <article key={product.name} className="min-w-0">
+                      <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-[#edf0ec] sm:rounded-xl">
+                        <Image src={product.image} alt={product.alt} fill sizes="(max-width: 639px) 42vw, 250px" className="object-cover" priority />
+                      </div>
+                      <p className="mt-2 truncate text-[11px] font-medium text-[#17324d] sm:text-sm">{product.name}</p>
+                      <p className="mt-0.5 text-[11px] font-semibold text-[#256d85] sm:text-sm">{product.price}</p>
+                    </article>
+                  ))}
+                </div>
               </div>
             </div>
-            <div className="flex items-start gap-2.5">
-              <ShieldCheck className="h-4 w-4 text-indigo-400 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-white">Granular RBAC</p>
-                <p className="mt-0.5">Platform Admin, Store Owner, Scoped Staff, Customer.</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <CreditCard className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-white">Midtrans Verified</p>
-                <p className="mt-0.5">Server-side Snap & SHA-512 webhook verification.</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <BarChart3 className="h-4 w-4 text-sky-400 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-white">Store Analytics</p>
-                <p className="mt-0.5">Revenue charts, top SKUs, & atomic stock logs.</p>
+            <div className="absolute -bottom-1 right-2 w-[112px] rounded-[21px] border-[5px] border-[#17324d] bg-white p-1.5 shadow-xl sm:right-0 sm:w-[150px] sm:rounded-[26px] sm:border-[7px] sm:p-2">
+              <div className="mb-1 flex items-center justify-between px-1 text-[7px] font-semibold text-[#17324d] sm:text-[9px]"><span>9:41</span><span>● ● ▰</span></div>
+              <div className="relative aspect-[0.62] overflow-hidden rounded-[12px] bg-[#edf0ec] sm:rounded-[15px]">
+                <Image src={demoProducts[0].image} alt="Tampilan toko Loka Pagi di ponsel" fill sizes="150px" className="object-cover" />
+                <div className="absolute inset-x-1 bottom-1 rounded-lg bg-white/95 p-1.5 sm:inset-x-2 sm:bottom-2 sm:p-2"><p className="truncate text-[7px] font-semibold text-[#17324d] sm:text-[9px]">Kemeja linen Nara</p><p className="mt-0.5 text-[7px] font-semibold text-[#256d85] sm:text-[9px]">Rp289.000</p></div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Active Storefronts Directory */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">Active Storefronts</h2>
-              <p className="text-xs text-slate-500">
-                Browse live multi-tenant stores hosted on StoreOS.
-              </p>
-            </div>
+        <section className="border-y border-[#dce3e4] bg-white">
+          <div className="mx-auto grid max-w-7xl grid-cols-1 divide-y divide-[#e7ecea] px-4 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-6">
+            <div className="flex items-center gap-3 py-4 sm:px-5 sm:py-5"><Package className="h-5 w-5 shrink-0 text-[#256d85]" /><p className="text-sm font-medium text-[#344e5e]">Daftar harga dan varian produk</p></div>
+            <div className="flex items-center gap-3 py-4 sm:px-5 sm:py-5"><ShoppingBag className="h-5 w-5 shrink-0 text-[#256d85]" /><p className="text-sm font-medium text-[#344e5e]">Pesanan masuk dalam satu daftar</p></div>
+            <div className="flex items-center gap-3 py-4 sm:px-5 sm:py-5"><Users className="h-5 w-5 shrink-0 text-[#256d85]" /><p className="text-sm font-medium text-[#344e5e]">Akses kerja untuk pemilik dan staf</p></div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
+          <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+            <div><h2 className="text-2xl font-semibold tracking-tight text-[#17324d] sm:text-3xl">Toko yang bisa dikunjungi</h2><p className="mt-2 text-base text-[#66727b]">Lihat contoh etalase yang sudah aktif di Shopily.</p></div>
           </div>
 
           {error && <ErrorBanner message={error} onRetry={() => void loadStores()} />}
-          {loading ? (
-            <LoadingSkeleton rows={3} />
-          ) : error ? null : stores.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200">
-              <EmptyState title="No active storefronts yet" description="This directory will show stores as soon as merchants launch them." />
-            </div>
+          {loading ? <LoadingSkeleton rows={3} /> : error ? null : stores.length === 0 ? (
+            <div className="border-y border-[#dce3e4] bg-white"><EmptyState title="Belum ada toko aktif" description="Etalase toko akan muncul di bagian ini." /></div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
               {stores.map((store) => (
-                <Link
-                  key={store.id}
-                  href={`/store/${store.slug}`}
-                  className="group bg-white rounded-2xl border border-slate-200 p-5 hover:border-slate-300 hover:shadow-sm transition-all flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="h-10 w-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center group-hover:bg-slate-900 group-hover:text-white transition-colors">
-                        <StoreIcon className="h-5 w-5" />
-                      </div>
-                      <Badge status="active">{store.products_count ?? 0} products</Badge>
-                    </div>
-                    <h3 className="mt-4 font-semibold text-slate-900">{store.name}</h3>
-                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                      {store.description || 'Online storefront powered by StoreOS.'}
-                    </p>
-                  </div>
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-medium text-slate-700">
-                    <span className="font-mono text-slate-400">/store/{store.slug}</span>
-                    <span className="inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                      Visit Store <ArrowRight className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
+                <Link key={store.id} href={`/store/${store.slug}`} className="group flex min-h-[116px] items-center gap-4 border-b border-[#dce3e4] py-4 focus-visible:outline-offset-2">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] bg-[#e8f0ed] text-[#256d85] group-hover:bg-[#dcebe7]"><StoreIcon className="h-5 w-5" /></span>
+                  <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><span className="truncate text-base font-semibold text-[#17324d]">{store.name}</span><Badge status="active">{store.products_count ?? 0} produk</Badge></span><span className="mt-1 block line-clamp-2 text-sm leading-5 text-[#66727b]">{store.description || 'Produk pilihan dengan harga yang jelas.'}</span></span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[#66727b] transition-transform group-hover:translate-x-1" />
                 </Link>
               ))}
             </div>
           )}
         </section>
+
+        <section className="border-t border-[#dce3e4] bg-[#e8f0ed]">
+          <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-12">
+            <div><h2 className="text-xl font-semibold text-[#17324d] sm:text-2xl">Mulai dari produk yang sudah Anda jual.</h2><p className="mt-2 text-base text-[#536874]">Buat toko, masukkan harga, lalu bagikan alamat etalase ke pelanggan.</p></div>
+            <Link href="/register" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#17324d] px-5 text-base font-semibold text-white hover:bg-[#244760]">Buat toko <ArrowRight className="h-4 w-4" /></Link>
+          </div>
+        </section>
       </main>
+
+      <footer className="bg-[#17324d] px-4 py-6 text-sm text-white sm:px-6"><div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><span className="font-semibold">Shopily</span><span className="text-white/75">Kelola toko online dari Indonesia.</span><Link href="/pricing" className="min-h-11 inline-flex items-center text-white hover:underline">Paket dan batas toko</Link></div></footer>
     </div>
   );
 }

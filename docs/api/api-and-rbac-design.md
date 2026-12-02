@@ -1,4 +1,4 @@
-# StoreOS REST API & RBAC Design
+# Shopily REST API & RBAC Design
 
 ## 1. User Roles & Least-Privilege Authorization Matrix
 

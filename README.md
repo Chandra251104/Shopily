@@ -1,6 +1,6 @@
-# StoreOS — Multi-Tenant E-Commerce SaaS Platform
+# Shopily — Multi-Tenant E-Commerce SaaS Platform
 
-StoreOS is a multi-tenant e-commerce SaaS platform inspired by Shopify. It enables multiple business owners to register and operate independent online stores—with isolated dashboards, products, categories, inventory, orders, customers, payments, and analytics—from a unified platform.
+Shopily is a multi-tenant e-commerce SaaS platform inspired by Shopify. It enables multiple business owners to register and operate independent online stores—with isolated dashboards, products, categories, inventory, orders, customers, payments, and analytics—from a unified platform.
 
 ## Project Status
 
@@ -10,7 +10,7 @@ StoreOS is a multi-tenant e-commerce SaaS platform inspired by Shopify. It enabl
 ## Repository Structure
 
 ```text
-StoreOS/
+./
 ├── backend/          # Laravel REST API, multi-tenant isolation, RBAC, Midtrans integration
 ├── frontend/         # Next.js App Router, Store Admin, Platform Admin, Storefront
 ├── docs/             # Architecture, ERD, API specifications, setup guides

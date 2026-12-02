@@ -64,9 +64,9 @@ export default function RegisterPage() {
             <div className="h-8 w-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm">
               S
             </div>
-            <span className="font-semibold text-slate-900">StoreOS</span>
+            <span className="font-semibold text-slate-900">Shopily</span>
           </Link>
-          <h1 className="text-xl font-semibold text-slate-900">Launch your StoreOS store</h1>
+          <h1 className="text-xl font-semibold text-slate-900">Launch your Shopily store</h1>
           <p className="text-xs text-slate-500 mt-1">
             Self-service onboarding — your store goes live immediately upon creation.
           </p>

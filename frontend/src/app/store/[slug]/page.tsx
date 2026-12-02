@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Search, ShoppingBag } from 'lucide-react';
@@ -65,7 +66,7 @@ export default function StorefrontHomePage() {
       setProducts(prodRes.data);
       setProductPagination({ current_page: prodRes.current_page, last_page: prodRes.last_page, per_page: prodRes.per_page, total: prodRes.total });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load storefront.');
+      setError(err instanceof Error ? err.message : 'Etalase toko belum dapat dimuat.');
     } finally {
       setLoading(false);
     }
@@ -79,7 +80,7 @@ export default function StorefrontHomePage() {
   const handleQuickAdd = async (product: Product) => {
     const firstActiveVariant = product.variants.find((v) => v.is_active && v.stock > 0);
     if (!firstActiveVariant) {
-      notify('This product is currently out of stock.', 'error');
+      notify('Produk sedang habis.', 'error');
       return;
     }
 
@@ -95,9 +96,9 @@ export default function StorefrontHomePage() {
         }),
       });
       setCartCount(cart.items.reduce((sum, i) => sum + i.quantity, 0));
-      notify(`Added "${product.name}" to cart.`);
+      notify(`${product.name} ditambahkan ke keranjang.`);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Could not add to cart.', 'error');
+      notify(err instanceof Error ? err.message : 'Produk belum dapat ditambahkan.', 'error');
     } finally {
       setAddingId(null);
     }
@@ -107,39 +108,40 @@ export default function StorefrontHomePage() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <StorefrontHeader storeSlug={slug} storeName={store?.name || slug} cartCount={cartCount} />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 space-y-8 overflow-x-clip px-4 py-8 sm:px-6">
         {error ? (
           <ErrorBanner message={error} onRetry={load} />
         ) : (
           <>
             {/* Store Hero */}
-            <section className="rounded-2xl bg-slate-900 text-white p-6 sm:p-10">
+            <section className="border-b border-[#dce3e4] bg-[#e8f0ed] px-5 py-7 sm:px-8 sm:py-10">
               <div className="max-w-2xl space-y-2">
-                <h1 className="text-2xl sm:text-3xl font-semibold">{store?.name || 'Storefront'}</h1>
-                <p className="text-sm text-slate-300">
-                  {store?.description || 'Welcome to our online store. Browse our catalog below.'}
+                <p className="text-sm font-medium text-[#256d85]">Etalase toko</p>
+                <h1 className="text-2xl font-semibold tracking-tight text-[#17324d] sm:text-3xl">{store?.name || 'Toko'}</h1>
+                <p className="text-base leading-6 text-[#536874]">
+                  {store?.description || 'Lihat produk pilihan toko ini.'}
                 </p>
               </div>
             </section>
 
             {/* Filters */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div className="flex max-w-full flex-wrap items-center gap-2">
                 <button
                   onClick={() => { setSelectedCategory(''); setProductPage(1); }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors ${
+                  className={`min-h-11 px-3 py-2 rounded-full text-sm font-medium cursor-pointer transition-colors ${
                     selectedCategory === ''
                       ? 'bg-slate-900 text-white'
                       : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
-                  All Products
+                  Semua produk
                 </button>
                 {categories.map((c) => (
                   <button
                     key={c.id}
                     onClick={() => { setSelectedCategory(c.slug); setProductPage(1); }}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors ${
+                    className={`min-h-11 px-3 py-2 rounded-full text-sm font-medium cursor-pointer transition-colors ${
                       selectedCategory === c.slug
                         ? 'bg-slate-900 text-white'
                         : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -150,24 +152,24 @@ export default function StorefrontHomePage() {
                 ))}
               </div>
 
-              <div className="flex gap-2">
-                <div className="relative flex-1 sm:w-56">
+              <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row md:w-auto">
+                <div className="relative w-full min-w-0 flex-1 sm:w-56">
                   <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
                   <input
                     value={search}
                     onChange={(e) => { setSearch(e.target.value); setProductPage(1); }}
-                    placeholder="Search products..."
-                    className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-xs"
+                    placeholder="Cari produk"
+                    className="min-h-11 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-base"
                   />
                 </div>
                 <select
                   value={sort}
                   onChange={(e) => { setSort(e.target.value); setProductPage(1); }}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                  className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base sm:w-48"
                 >
-                  <option value="latest">Newest</option>
-                  <option value="price_asc">Price: Low to High</option>
-                  <option value="price_desc">Price: High to Low</option>
+                  <option value="latest">Terbaru</option>
+                  <option value="price_asc">Harga terendah</option>
+                  <option value="price_desc">Harga tertinggi</option>
                 </select>
               </div>
             </div>
@@ -177,13 +179,13 @@ export default function StorefrontHomePage() {
             ) : products.length === 0 ? (
               <div className="bg-white rounded-2xl border border-slate-200">
                 <EmptyState
-                  title="No products available"
-                  description="Try clearing your search or category filter."
+                  title="Belum ada produk"
+                  description="Coba ubah pencarian atau pilihan kategori."
                   icon={<ShoppingBag className="h-6 w-6" />}
                 />
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
                 {products.map((product) => {
                   const firstVar = product.variants[0];
                   const rawPrice = Number(firstVar?.price ?? product.base_price);
@@ -198,35 +200,31 @@ export default function StorefrontHomePage() {
                   return (
                     <div
                       key={product.id}
-                      className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col justify-between hover:shadow-sm transition-shadow"
+                      className="flex flex-col justify-between overflow-hidden border-b border-[#dce3e4] bg-white"
                     >
                       <Link href={`/store/${slug}/products/${product.slug}`} className="block">
-                        <div className="aspect-4/3 bg-slate-100 flex items-center justify-center overflow-hidden">
+                        <div className="relative aspect-4/3 bg-slate-100 flex items-center justify-center overflow-hidden">
                           {product.images[0] ? (
-                            <img
-                              src={product.images[0].url}
-                              alt={product.name}
-                              className="h-full w-full object-cover"
-                            />
+                            <Image src={product.images[0].url} alt={product.name} fill unoptimized sizes="(max-width: 639px) 48vw, (max-width: 1023px) 46vw, 31vw" className="object-cover" />
                           ) : (
                             <ShoppingBag className="h-10 w-10 text-slate-300" />
                           )}
                         </div>
-                        <div className="p-4 space-y-1.5">
+                        <div className="space-y-1.5 p-3 sm:p-4">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-medium text-slate-400">
-                              {product.category?.name || 'General'}
+                            <span className="text-xs font-medium text-slate-500">
+                              {product.category?.name || 'Umum'}
                             </span>
                             {totalStock <= 0 ? (
-                              <Badge tone="rose">Out of Stock</Badge>
+                              <Badge tone="rose">Stok habis</Badge>
                             ) : hasDiscount ? (
                               <Badge tone="emerald">Sale</Badge>
                             ) : null}
                           </div>
-                          <h3 className="font-semibold text-slate-900 text-sm line-clamp-1">
+                          <h3 className="line-clamp-1 text-base font-semibold text-slate-900">
                             {product.name}
                           </h3>
-                          <div className="flex items-baseline gap-2">
+                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                             <span className="font-semibold text-slate-900 tabular-nums">
                               {formatCurrency(finalPrice, store?.currency)}
                             </span>
@@ -238,15 +236,15 @@ export default function StorefrontHomePage() {
                           </div>
                         </div>
                       </Link>
-                      <div className="px-4 pb-4 pt-1 flex gap-2">
+                      <div className="px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
                         <Button
-                          size="sm"
-                          className="w-full"
+                          size="md"
+                          className="min-h-11 w-full"
                           disabled={totalStock <= 0}
                           loading={addingId === product.id}
                           onClick={() => handleQuickAdd(product)}
                         >
-                          {totalStock > 0 ? 'Add to Cart' : 'Out of Stock'}
+                          {totalStock > 0 ? 'Tambah ke keranjang' : 'Stok habis'}
                         </Button>
                       </div>
                     </div>

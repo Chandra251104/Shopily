@@ -1,6 +1,6 @@
 # Technology Stack Evaluation & Compatibility Analysis
 
-This document evaluates every proposed technology against the local macOS environment (`PHP 8.5.5`, `Node v26.4.0`, `MySQL 9.6.0`) and StoreOS requirements before starting Phase 3 implementation.
+This document evaluates every proposed technology against the local macOS environment (`PHP 8.5.5`, `Node v26.4.0`, `MySQL 9.6.0`) and Shopily requirements before starting Phase 3 implementation.
 
 ## 1. Backend Stack
 

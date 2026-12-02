@@ -18,6 +18,15 @@ class Store extends Model
 
     public const STATUS_DEACTIVATED = 'deactivated';
 
+    public const PLAN_STARTER = 'starter';
+
+    public const PLAN_GROWTH = 'growth';
+
+    public const PLAN_LIMITS = [
+        self::PLAN_STARTER => ['products' => 250, 'staff' => 1],
+        self::PLAN_GROWTH => ['products' => 2000, 'staff' => 5],
+    ];
+
     protected $fillable = [
         'owner_id',
         'name',
@@ -31,6 +40,7 @@ class Store extends Model
         'phone',
         'address',
         'currency',
+        'plan',
         'status',
         'settings',
     ];
@@ -85,5 +95,15 @@ class Store extends Model
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;
+    }
+
+    public function productLimit(): int
+    {
+        return self::PLAN_LIMITS[$this->plan ?? self::PLAN_STARTER]['products'];
+    }
+
+    public function staffLimit(): int
+    {
+        return self::PLAN_LIMITS[$this->plan ?? self::PLAN_STARTER]['staff'];
     }
 }

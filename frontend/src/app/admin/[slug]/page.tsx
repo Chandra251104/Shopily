@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { AlertTriangle, ArrowRight, Package, ShoppingBag, Users, DollarSign } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Package, ShoppingBag, Users, DollarSign, CreditCard } from 'lucide-react';
 import { AdminShell } from '@/components/layout/AdminShell';
 import { apiFetch } from '@/lib/api';
 import { formatCurrency, formatDateTime } from '@/lib/format';
@@ -24,11 +24,21 @@ interface StoreDashboardData {
   };
   low_stock_variants: ProductVariant[];
   recent_orders: Order[];
+  subscription: {
+    plan: 'starter' | 'growth';
+    product_limit: number;
+    product_count: number;
+    product_remaining: number;
+    staff_limit: number;
+    staff_count: number;
+    staff_remaining: number;
+  };
 }
 
 export default function StoreDashboardPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { hasStorePermission } = useAuth();
+  const { user, hasStorePermission } = useAuth();
+  const isStoreOwner = user?.store_memberships?.some((membership) => membership.store.slug === slug && membership.role === 'owner') ?? false;
   const currency = useStoreCurrency(slug);
   const [data, setData] = useState<StoreDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -123,6 +133,38 @@ export default function StoreDashboardPage() {
               </Card>}
             </div>
 
+            {isStoreOwner && <Card className="p-5">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                    <CreditCard className="h-4 w-4 text-[#256d85]" />
+                    Paket {data.subscription.plan === 'growth' ? 'Growth' : 'Starter'}
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">Pemakaian kuota paket toko Anda.</p>
+                </div>
+                  <Link href="/pricing" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[#256d85] hover:underline">
+                  Lihat paket <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                {([
+                  { label: 'Produk terdaftar', used: data.subscription.product_count, limit: data.subscription.product_limit, remaining: data.subscription.product_remaining },
+                  { label: 'Staf tambahan', used: data.subscription.staff_count, limit: data.subscription.staff_limit, remaining: data.subscription.staff_remaining },
+                ]).map((quota) => (
+                  <div key={quota.label}>
+                    <div className="flex justify-between gap-3 text-xs">
+                      <span className="font-medium text-slate-700">{quota.label}</span>
+                      <span className="tabular-nums text-slate-500">{quota.used} / {quota.limit}</span>
+                    </div>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full rounded-full bg-[#256d85]" style={{ width: `${Math.min(100, quota.used / quota.limit * 100)}%` }} />
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-slate-500">Sisa {quota.remaining} {quota.label.toLowerCase()}.</p>
+                  </div>
+                ))}
+              </div>
+            </Card>}
+
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {canManageOrders && <Card className="lg:col-span-2">
                 <CardHeader
@@ -136,7 +178,8 @@ export default function StoreDashboardPage() {
                 {data.recent_orders.length === 0 ? (
                   <EmptyState title="No orders yet" description="Orders placed on your storefront will appear here." />
                 ) : (
-                  <div className="overflow-x-auto">
+                  <>
+                  <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full text-sm text-left">
                       <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-100">
                         <tr>
@@ -162,6 +205,13 @@ export default function StoreDashboardPage() {
                       </tbody>
                     </table>
                   </div>
+                  <div className="divide-y divide-[#dce3e4] sm:hidden">
+                    {data.recent_orders.map((order) => <article key={order.id} className="space-y-2 p-4">
+                      <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm font-medium text-[#17324d]">{order.order_number}</p><p className="text-sm text-[#66727b]">{order.customer?.name}</p></div><span className="text-sm font-semibold tabular-nums">{formatCurrency(order.grand_total, currency)}</span></div>
+                      <div className="flex items-center justify-between"><Badge status={order.status}>{order.status.replace('_', ' ')}</Badge><span className="text-sm text-[#66727b]">{formatDateTime(order.created_at)}</span></div>
+                    </article>)}
+                  </div>
+                  </>
                 )}
               </Card>}
 

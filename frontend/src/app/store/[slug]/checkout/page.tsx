@@ -109,94 +109,94 @@ export default function CheckoutPage() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <StorefrontHeader storeSlug={slug} storeName={slug} cartCount={cart?.items.length ?? 0} />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <h1 className="text-xl font-semibold text-slate-900">Secure Checkout</h1>
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 pb-8 pt-5 sm:px-6 md:py-8 space-y-6">
+        <h1 className="text-xl font-semibold text-[#17324d]">Selesaikan pesanan</h1>
         {error && <ErrorBanner message={error} />}
         {cartError && <ErrorBanner message={cartError} onRetry={() => void loadCart()} />}
 
         {loading ? (
           <LoadingSkeleton rows={4} />
         ) : cartError ? null : !cart || cart.items.length === 0 ? (
-          <Card className="p-8 text-center text-sm text-slate-500">
-            Your cart is empty. Add items before checking out.
+          <Card className="p-6 text-center text-base text-slate-500">
+            Keranjang Anda kosong. Tambahkan produk sebelum melanjutkan.
           </Card>
         ) : (
           <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <Card className="lg:col-span-2 p-6 space-y-4">
-              <h2 className="text-sm font-semibold text-slate-900">Contact & Shipping Details</h2>
+            <Card className="lg:col-span-2 p-4 sm:p-6 space-y-4">
+              <h2 className="text-base font-semibold text-slate-900">Kontak dan alamat pengiriman</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Nama lengkap</label>
                   <input
                     required
                     value={form.customer_name}
                     onChange={(e) => setForm({ ...form, customer_name: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                    className="min-h-11 w-full rounded-lg border border-slate-200 px-3 py-2 text-base"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Email</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Alamat email</label>
                   <input
                     type="email"
                     required
                     value={form.customer_email}
                     onChange={(e) => setForm({ ...form, customer_email: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                    className="min-h-11 w-full rounded-lg border border-slate-200 px-3 py-2 text-base"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Phone Number</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Nomor telepon</label>
                 <input
                   required
                   value={form.customer_phone}
                   onChange={(e) => setForm({ ...form, customer_phone: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                  className="min-h-11 w-full rounded-lg border border-slate-200 px-3 py-2 text-base"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Street Address</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Alamat jalan</label>
                 <textarea
                   required
                   rows={2}
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                  className="min-h-11 w-full rounded-lg border border-slate-200 px-3 py-2 text-base"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">City</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Kota</label>
                   <input
                     required
                     value={form.city}
                     onChange={(e) => setForm({ ...form, city: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                    className="min-h-11 w-full rounded-lg border border-slate-200 px-3 py-2 text-base"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Postal Code</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Kode pos</label>
                   <input
                     required
                     value={form.postal_code}
                     onChange={(e) => setForm({ ...form, postal_code: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                    className="min-h-11 w-full rounded-lg border border-slate-200 px-3 py-2 text-base"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Order Notes (Optional)</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Catatan pesanan (opsional)</label>
                 <input
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                  className="min-h-11 w-full rounded-lg border border-slate-200 px-3 py-2 text-base"
                 />
               </div>
             </Card>
 
             <Card className="p-5 h-fit space-y-4">
-              <h3 className="text-sm font-semibold text-slate-900">Order Items</h3>
-              <div className="divide-y divide-slate-100 text-xs">
+              <h3 className="text-base font-semibold text-slate-900">Produk pesanan</h3>
+              <div className="divide-y divide-slate-100 text-sm">
                 {cart.items.map((item) => (
                   <div key={item.id} className="py-2 flex justify-between gap-2">
                     <span>
@@ -207,17 +207,17 @@ export default function CheckoutPage() {
                 ))}
               </div>
               <div className="border-t border-slate-100 pt-3 flex justify-between text-sm font-semibold">
-                <span>Items Subtotal</span>
+                <span>Subtotal produk</span>
                 <span className="tabular-nums">{formatCurrency(cart.subtotal, currency)}</span>
               </div>
-              <div className="flex justify-between text-xs text-slate-500"><span>Flat shipping</span><span>{formatCurrency(shippingFee, currency)}</span></div>
-              <div className="flex justify-between border-t border-slate-100 pt-3 text-sm font-semibold text-slate-900"><span>Estimated total</span><span className="tabular-nums">{formatCurrency(cart.subtotal + shippingFee, currency)}</span></div>
-              <p className="text-[11px] text-slate-400">The final amount is recalculated and validated securely when you place the order.</p>
-              <p className="text-[11px] text-slate-400">
-                Payment is processed via Midtrans Sandbox (QRIS, Virtual Account, E-Wallet, Card).
+              <div className="flex justify-between text-sm text-slate-500"><span>Ongkir</span><span>{formatCurrency(shippingFee, currency)}</span></div>
+              <div className="flex justify-between border-t border-slate-100 pt-3 text-base font-semibold text-slate-900"><span>Perkiraan total</span><span className="tabular-nums">{formatCurrency(cart.subtotal + shippingFee, currency)}</span></div>
+              <p className="text-sm text-slate-500">Total akhir akan dihitung ulang saat pesanan dibuat.</p>
+              <p className="text-sm text-slate-500">
+                Pembayaran diproses melalui Midtrans Sandbox.
               </p>
-              <Button type="submit" loading={submitting} className="w-full" size="lg">
-                <Lock className="h-4 w-4" /> Place Order & Pay
+              <Button type="submit" loading={submitting} className="min-h-12 w-full" size="lg">
+                <Lock className="h-4 w-4" /> Buat pesanan dan bayar
               </Button>
             </Card>
           </form>

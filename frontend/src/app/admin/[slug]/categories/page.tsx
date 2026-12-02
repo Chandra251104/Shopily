@@ -163,7 +163,8 @@ export default function CategoriesPage() {
           {loading ? <div className="p-5"><LoadingSkeleton rows={4} /></div> : visibleCategories.length === 0 ? (
             <EmptyState icon={<Tags className="h-6 w-6" />} title={search ? 'No matching categories' : 'No categories yet'} description={search ? 'Try another search term.' : 'Create categories to make your catalog easier to browse.'} action={!search ? <Button onClick={openCreate}>Create first category</Button> : undefined} />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500"><tr><th className="px-5 py-3">Category</th><th className="px-5 py-3">Parent</th><th className="px-5 py-3">Products</th><th className="px-5 py-3">Visibility</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
@@ -180,6 +181,17 @@ export default function CategoriesPage() {
                 </tbody>
               </table>
             </div>
+            <div className="divide-y divide-[#dce3e4] sm:hidden">
+              {visibleCategories.map((category) => {
+                const parent = categories.find((item) => item.id === category.parent_id);
+                return <article key={category.id} className="space-y-2 p-4">
+                  <div className="flex items-start justify-between gap-3"><div><h3 className="text-base font-semibold text-[#17324d]">{category.name}</h3><p className="text-sm text-[#66727b]">{parent ? `Subkategori dari ${parent.name}` : 'Kategori utama'}</p></div><Badge status={category.is_active ? 'active' : 'disabled'}>{category.is_active ? 'Tampil' : 'Disembunyikan'}</Badge></div>
+                  <p className="text-sm text-[#536874]">{category.products_count ?? 0} produk</p>
+                  <div className="flex gap-2"><Button className="min-h-11 flex-1" variant="secondary" onClick={() => openEdit(category)}>Ubah kategori</Button><Button className="min-h-11 flex-1" variant="danger" onClick={() => setDeleteTarget(category)}>Hapus</Button></div>
+                </article>;
+              })}
+            </div>
+            </>
           )}
         </Card>
       </div>

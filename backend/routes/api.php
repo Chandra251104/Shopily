@@ -21,7 +21,7 @@ Route::prefix('v1')->group(function (): void {
     // Health check
     Route::get('/health', fn () => response()->json([
         'success' => true,
-        'message' => 'StoreOS API is healthy.',
+        'message' => 'Shopily API is healthy.',
         'data' => ['version' => 'v1'],
     ]));
 

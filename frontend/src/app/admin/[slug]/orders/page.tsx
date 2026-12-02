@@ -119,7 +119,8 @@ export default function OrdersPage() {
           ) : orders.length === 0 ? (
             <EmptyState title="No orders found" description="Orders for this store will appear here." />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-100">
                   <tr>
@@ -156,6 +157,14 @@ export default function OrdersPage() {
                 </tbody>
               </table>
             </div>
+            <div className="divide-y divide-[#dce3e4] sm:hidden">
+              {orders.map((order) => <article key={order.id} className="space-y-2 p-4">
+                <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm font-semibold text-[#17324d]">{order.order_number}</p><p className="mt-1 text-sm text-[#66727b]">{order.customer?.name || 'Pelanggan'}</p></div><span className="text-base font-semibold tabular-nums">{formatCurrency(order.grand_total, currency)}</span></div>
+                <div className="flex flex-wrap gap-2"><Badge status={order.status}>{order.status.replace('_', ' ')}</Badge><Badge status={order.payment_status}>{order.payment_status}</Badge></div>
+                <Button className="min-h-11 w-full" variant="secondary" onClick={() => openOrderDetail(order.id)}>Kelola pesanan</Button>
+              </article>)}
+            </div>
+            </>
           )}
           {pagination && <PaginationControls currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} perPage={pagination.per_page} onPageChange={setPage} />}
         </Card>

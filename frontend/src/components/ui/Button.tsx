@@ -10,7 +10,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<NonNullable<ButtonProps['variant']>, string> = {
-  primary: 'bg-slate-900 text-white hover:bg-slate-800 border border-slate-900 shadow-xs',
+  primary: 'bg-[#256d85] text-white hover:bg-[#1d596e] border border-[#256d85]',
   secondary: 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 shadow-xs',
   danger: 'bg-rose-600 text-white hover:bg-rose-700 border border-rose-600 shadow-xs',
   ghost: 'bg-transparent text-slate-600 hover:bg-slate-100 border border-transparent',

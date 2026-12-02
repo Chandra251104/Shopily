@@ -135,7 +135,8 @@ export default function InventoryPage() {
             variants.length === 0 ? (
               <EmptyState title="No inventory items" description="No SKUs match the selected filter." />
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full text-sm text-left">
                   <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-100">
                     <tr>
@@ -187,11 +188,23 @@ export default function InventoryPage() {
                   </tbody>
                 </table>
               </div>
+              <div className="divide-y divide-[#dce3e4] sm:hidden">
+                {variants.map((variant) => {
+                  const low = variant.stock <= variant.low_stock_threshold;
+                  return <article key={variant.id} className="space-y-2 p-4">
+                    <div className="flex items-start justify-between gap-3"><div><h3 className="text-base font-semibold text-[#17324d]">{variant.product?.name}</h3><p className="text-sm text-[#66727b]">{variant.name} · {variant.sku}</p></div>{low && <Badge tone="amber">Stok menipis</Badge>}</div>
+                    <p className="text-sm text-[#536874]">Stok <strong className="text-base tabular-nums text-[#17324d]">{variant.stock}</strong> · Batas pengingat {variant.low_stock_threshold}</p>
+                    <Button className="min-h-11 w-full" variant="secondary" onClick={() => { setAdjustTarget(variant); setQtyChange('5'); }}>Ubah stok</Button>
+                  </article>;
+                })}
+              </div>
+              </>
             )
           ) : movements.length === 0 ? (
             <EmptyState title="No movements recorded" description="Stock adjustments and sales appear here." />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-100">
                   <tr>
@@ -233,6 +246,14 @@ export default function InventoryPage() {
                 </tbody>
               </table>
             </div>
+            <div className="divide-y divide-[#dce3e4] sm:hidden">
+              {movements.map((movement) => <article key={movement.id} className="space-y-2 p-4">
+                <div className="flex items-start justify-between gap-3"><div><h3 className="text-base font-semibold text-[#17324d]">{movement.variant?.product?.name}</h3><p className="text-sm text-[#66727b]">{movement.variant?.sku}</p></div><Badge tone="slate">{movement.type}</Badge></div>
+                <p className={`text-base font-semibold tabular-nums ${movement.quantity_change >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>{movement.quantity_change >= 0 ? '+' : ''}{movement.quantity_change} · {movement.stock_before} → {movement.stock_after}</p>
+                <p className="text-sm text-[#66727b]">{movement.notes || 'Tanpa catatan'} · {formatDateTime(movement.created_at)}</p>
+              </article>)}
+            </div>
+            </>
           )}
           {pagination && <PaginationControls currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} perPage={pagination.per_page} onPageChange={setPage} />}
         </Card>

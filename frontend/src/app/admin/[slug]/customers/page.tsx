@@ -88,7 +88,8 @@ export default function CustomersPage() {
           ) : customers.length === 0 ? (
             <EmptyState title="No customers yet" description="Customers are created automatically upon checkout." />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-100">
                   <tr>
@@ -121,6 +122,14 @@ export default function CustomersPage() {
                 </tbody>
               </table>
             </div>
+            <div className="divide-y divide-[#dce3e4] sm:hidden">
+              {customers.map((customer) => <article key={customer.id} className="space-y-2 p-4">
+                <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-base font-semibold text-[#17324d]">{customer.name}</p><p className="truncate text-sm text-[#66727b]">{customer.email}</p></div><span className="shrink-0 text-sm font-semibold tabular-nums">{formatCurrency(customer.total_spent, currency)}</span></div>
+                <p className="text-sm text-[#536874]">{customer.total_orders} pesanan · {customer.phone || 'Nomor telepon belum diisi'}</p>
+                <Button className="min-h-11 w-full" variant="secondary" onClick={() => openDetail(customer.id)}>Lihat profil</Button>
+              </article>)}
+            </div>
+            </>
           )}
           {pagination && <PaginationControls currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} perPage={pagination.per_page} onPageChange={setPage} />}
         </Card>

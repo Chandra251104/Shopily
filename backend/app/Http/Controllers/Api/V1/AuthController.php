@@ -177,7 +177,7 @@ class AuthController extends Controller
     private function serializeUser(User $user): array
     {
         $memberships = StoreMember::withoutGlobalScope(StoreScope::class)
-            ->with('store:id,name,slug,status,currency,logo_path')
+            ->with('store:id,name,slug,status,currency,logo_path,plan')
             ->where('user_id', $user->id)
             ->get()
             ->map(fn (StoreMember $m) => [

@@ -14,21 +14,21 @@ export class ApiError extends Error {
 
 export function getAuthToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('storeos_token');
+  return localStorage.getItem('shopily_token');
 }
 
 export function setAuthToken(token: string | null): void {
   if (typeof window === 'undefined') return;
   if (token) {
-    localStorage.setItem('storeos_token', token);
+    localStorage.setItem('shopily_token', token);
   } else {
-    localStorage.removeItem('storeos_token');
+    localStorage.removeItem('shopily_token');
   }
 }
 
 export function getCartToken(storeSlug: string): string {
   if (typeof window === 'undefined') return '';
-  const key = `storeos_cart_${storeSlug}`;
+  const key = `shopily_cart_${storeSlug}`;
   let existing = localStorage.getItem(key);
   if (!existing) {
     existing = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;

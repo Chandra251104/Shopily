@@ -10,7 +10,7 @@ import { ErrorBanner } from '@/components/ui/States';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const { notify } = useToast();
 
   const [email, setEmail] = useState('');
@@ -25,7 +25,12 @@ export default function LoginPage() {
 
     try {
       const user = await login(email, password);
-      notify(`Welcome back, ${user.name}!`);
+      if (user.is_platform_admin) {
+        await logout();
+        setError('Akun admin platform menggunakan halaman masuk khusus.');
+        return;
+      }
+      notify(`Selamat datang kembali, ${user.name}!`);
 
       const redirect = new URLSearchParams(window.location.search).get('redirect');
       if (redirect?.startsWith('/') && !redirect.startsWith('//')) {
@@ -33,15 +38,13 @@ export default function LoginPage() {
         return;
       }
 
-      if (user.is_platform_admin) {
-        router.push('/platform');
-      } else if (user.store_memberships && user.store_memberships.length > 0) {
+      if (user.store_memberships && user.store_memberships.length > 0) {
         router.push(`/admin/${user.store_memberships[0].store.slug}`);
       } else {
         router.push('/admin');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to sign in.');
+      setError(err instanceof Error ? err.message : 'Tidak dapat masuk.');
     } finally {
       setSubmitting(false);
     }
@@ -55,11 +58,11 @@ export default function LoginPage() {
             <div className="h-8 w-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm">
               S
             </div>
-            <span className="font-semibold text-slate-900">StoreOS</span>
+            <span className="font-semibold text-slate-900">Shopily</span>
           </Link>
-          <h1 className="text-xl font-semibold text-slate-900">Sign in to your account</h1>
+          <h1 className="text-xl font-semibold text-slate-900">Masuk ke akun toko</h1>
           <p className="text-xs text-slate-500 mt-1">
-            Access your store dashboard or Platform Admin workspace.
+            Kelola toko online Anda melalui dasbor Shopily.
           </p>
         </div>
 
@@ -67,7 +70,7 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Email</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Alamat email</label>
             <input
               type="email"
               required
@@ -78,7 +81,7 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Password</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Kata sandi</label>
             <input
               type="password"
               required
@@ -89,23 +92,28 @@ export default function LoginPage() {
             />
           </div>
           <Button type="submit" loading={submitting} className="w-full">
-            Sign In
+            Masuk
           </Button>
         </form>
 
         <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3 text-[11px] text-slate-600 space-y-1">
-          <p className="font-semibold text-slate-700">Seeded Demo Accounts (Password: Password123!)</p>
-          <p>Platform Admin: <span className="font-mono">admin@storeos.local</span></p>
-          <p>Store Owner (TechNova): <span className="font-mono">merchant@technova.local</span></p>
-          <p>Store Owner (Kopi): <span className="font-mono">owner@kopinusantara.local</span></p>
-          <p>Store Staff (TechNova): <span className="font-mono">staff@technova.local</span></p>
-          <p>Customer: <span className="font-mono">customer@storeos.local</span></p>
+          <p className="font-semibold text-slate-700">Akun demo (kata sandi: Password123!)</p>
+          <p>Pemilik toko (TechNova): <span className="font-mono">merchant@technova.local</span></p>
+          <p>Pemilik toko (Kopi): <span className="font-mono">owner@kopinusantara.local</span></p>
+          <p>Staf toko (TechNova): <span className="font-mono">staff@technova.local</span></p>
+          <p>Pelanggan: <span className="font-mono">customer@shopily.local</span></p>
         </div>
 
         <p className="text-center text-xs text-slate-500">
-          Don&apos;t have a store yet?{' '}
+          Belum punya toko?{' '}
           <Link href="/register" className="font-semibold text-slate-900 hover:underline">
-            Create account & store
+            Daftar dan buat toko
+          </Link>
+        </p>
+        <p className="text-center text-xs text-slate-500">
+          Admin platform?{' '}
+          <Link href="/platform/login" className="font-semibold text-slate-900 hover:underline">
+            Masuk di sini
           </Link>
         </p>
       </div>

@@ -14,6 +14,8 @@ use App\Support\ApiResponse;
 use App\Support\StorePermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class StoreController extends Controller
 {
@@ -44,6 +46,7 @@ class StoreController extends Controller
             'phone' => ['nullable', 'string', 'max:32'],
             'address' => ['nullable', 'string', 'max:1000'],
             'currency' => ['sometimes', 'string', 'size:3'],
+            'plan' => ['sometimes', 'string', Rule::in(array_keys(Store::PLAN_LIMITS))],
             'subdomain' => ['nullable', 'string', 'alpha_dash', 'max:100', 'unique:stores,subdomain,'.$store->id],
             'custom_domain' => ['nullable', 'string', 'max:255', 'unique:stores,custom_domain,'.$store->id],
             'settings' => ['nullable', 'array'],
@@ -55,15 +58,42 @@ class StoreController extends Controller
             $validated['currency'] = strtoupper($validated['currency']);
         }
 
-        if (isset($validated['settings'])) {
-            $validated['settings'] = array_merge($store->settings ?? [], $validated['settings']);
-        }
+        $updatedStore = DB::transaction(function () use ($request, $store, $validated) {
+            $lockedStore = Store::query()->whereKey($store->id)->lockForUpdate()->firstOrFail();
 
-        $store->update($validated);
+            if (isset($validated['plan']) && $validated['plan'] !== $lockedStore->plan) {
+                /** @var StoreMember $member */
+                $member = $request->attributes->get('store_member');
+                if ($member->role !== StoreMember::ROLE_OWNER) {
+                    abort(response()->json([
+                        'success' => false,
+                        'message' => 'Only the store owner can change the subscription plan.',
+                    ], 403));
+                }
 
-        $this->activityLogger->log('store.updated', $store->id, $request->user(), $store);
+                $newLimits = Store::PLAN_LIMITS[$validated['plan']];
+                $productCount = $lockedStore->products()->count();
+                $staffCount = $lockedStore->members()->where('role', StoreMember::ROLE_STAFF)->count();
+                if ($productCount > $newLimits['products'] || $staffCount > $newLimits['staff']) {
+                    abort(response()->json([
+                        'success' => false,
+                        'message' => 'This plan has lower product or staff limits than your current usage. Reduce usage before changing plans.',
+                    ], 422));
+                }
+            }
 
-        return ApiResponse::success($store->fresh(), 'Store settings updated.');
+            if (isset($validated['settings'])) {
+                $validated['settings'] = array_merge($lockedStore->settings ?? [], $validated['settings']);
+            }
+
+            $lockedStore->update($validated);
+
+            return $lockedStore->fresh();
+        });
+
+        $this->activityLogger->log('store.updated', $store->id, $request->user(), $updatedStore);
+
+        return ApiResponse::success($updatedStore, 'Store settings updated.');
     }
 
     public function dashboard(Request $request, Store $store): JsonResponse
@@ -104,6 +134,11 @@ class StoreController extends Controller
             ? Order::query()->with('customer:id,name,email')->latest()->limit(8)->get()
             : collect();
 
+        $productCount = $store->products()->count();
+        $staffCount = $store->members()->where('role', StoreMember::ROLE_STAFF)->count();
+        $productLimit = $store->productLimit();
+        $staffLimit = $store->staffLimit();
+
         return ApiResponse::success([
             'kpis' => [
                 'revenue' => $paidRevenue,
@@ -112,6 +147,15 @@ class StoreController extends Controller
                 'active_products' => $activeProducts,
                 'total_customers' => $totalCustomers,
                 'low_stock_count' => $lowStockVariants->count(),
+            ],
+            'subscription' => [
+                'plan' => $store->plan,
+                'product_limit' => $productLimit,
+                'product_count' => $productCount,
+                'product_remaining' => max(0, $productLimit - $productCount),
+                'staff_limit' => $staffLimit,
+                'staff_count' => $staffCount,
+                'staff_remaining' => max(0, $staffLimit - $staffCount),
             ],
             'low_stock_variants' => $lowStockVariants,
             'recent_orders' => $recentOrders,

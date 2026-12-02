@@ -197,7 +197,7 @@ export default function AnalyticsPage() {
 
             <Card>
               <CardHeader title="Store Payment Transactions" />
-              <div className="overflow-x-auto">
+              <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full text-sm text-left">
                   <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-100">
                     <tr>
@@ -224,6 +224,12 @@ export default function AnalyticsPage() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+              <div className="divide-y divide-[#dce3e4] sm:hidden">
+                {transactions.map((transaction) => <article key={transaction.id} className="space-y-2 p-4">
+                  <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm font-medium text-[#17324d]">{transaction.order?.order_number}</p><p className="text-sm text-[#66727b]">{transaction.payment_type || 'Metode belum tercatat'}</p></div><span className="text-base font-semibold tabular-nums">{formatCurrency(transaction.gross_amount, currency)}</span></div>
+                  <div className="flex items-center justify-between gap-2"><Badge status={transaction.transaction_status}>{transaction.transaction_status}</Badge><span className="text-sm text-[#66727b]">{formatDateTime(transaction.created_at)}</span></div>
+                </article>)}
               </div>
               {txPagination && <PaginationControls currentPage={txPagination.current_page} lastPage={txPagination.last_page} total={txPagination.total} perPage={txPagination.per_page} onPageChange={setTxPage} />}
             </Card>

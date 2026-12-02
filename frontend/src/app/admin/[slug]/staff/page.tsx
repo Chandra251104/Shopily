@@ -145,7 +145,8 @@ export default function StaffPage() {
           ) : members.length === 0 ? (
             <EmptyState title="No team members yet" description="Add staff to delegate day-to-day store operations." action={<Button size="sm" onClick={() => setAddOpen(true)}>Add first staff member</Button>} />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-100">
                   <tr>
@@ -198,6 +199,14 @@ export default function StaffPage() {
                 </tbody>
               </table>
             </div>
+            <div className="divide-y divide-[#dce3e4] sm:hidden">
+              {members.map((member) => <article key={member.id} className="space-y-2 p-4">
+                <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-base font-semibold text-[#17324d]">{member.user?.name}</p><p className="truncate text-sm text-[#66727b]">{member.user?.email}</p></div><Badge status={member.status}>{member.status}</Badge></div>
+                <p className="text-sm capitalize text-[#536874]">{member.role === 'owner' ? 'Pemilik toko' : 'Staf'} · {member.permissions.length} izin</p>
+                {member.role !== 'owner' && <div className="flex gap-2"><Button className="min-h-11 flex-1" variant="secondary" onClick={() => openAccessEditor(member)}>Atur akses</Button><Button className="min-h-11 flex-1" variant="danger" onClick={() => setRemoveTarget(member)}>Hapus staf</Button></div>}
+              </article>)}
+            </div>
+            </>
           )}
         </Card>
       </div>

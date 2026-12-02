@@ -1,4 +1,4 @@
-# StoreOS Detailed Development Roadmap
+# Shopily Detailed Development Roadmap
 
 | Phase | Scope | Key Deliverables | Verification Gate |
 | :--- | :--- | :--- | :--- |

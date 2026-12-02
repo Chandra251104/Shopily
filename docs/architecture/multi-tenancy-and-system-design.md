@@ -1,8 +1,8 @@
-# StoreOS System Architecture & Multi-Tenancy Design
+# Shopily System Architecture & Multi-Tenancy Design
 
 ## 1. High-Level System Architecture
 
-StoreOS uses a decoupled client-server SaaS architecture:
+Shopily uses a decoupled client-server SaaS architecture:
 
 ```mermaid
 flowchart LR
@@ -21,7 +21,7 @@ flowchart LR
 
 ## 2. Multi-Tenant Architecture Evaluation
 
-StoreOS requires strict isolation across stores so one business owner, staff member, or customer action can never read or mutate another store's data. Three standard multi-tenancy patterns were evaluated:
+Shopily requires strict isolation across stores so one business owner, staff member, or customer action can never read or mutate another store's data. Three standard multi-tenancy patterns were evaluated:
 
 | Criteria | 1. Shared Database + `store_id` (Row-Level Isolation) | 2. Schema per Tenant | 3. Database per Tenant |
 | :--- | :--- | :--- | :--- |
@@ -35,8 +35,8 @@ StoreOS requires strict isolation across stores so one business owner, staff mem
 
 **Selected Approach:** Shared MySQL database using a mandatory `store_id` foreign key on all tenant-owned tables.
 
-**Justification for StoreOS:**
-1. StoreOS is a self-serve Shopify-style SaaS where store onboarding must be instantaneous (seconds, no DDL/database provisioning latency).
+**Justification for Shopily:**
+1. Shopily is a self-serve Shopify-style SaaS where store onboarding must be instantaneous (seconds, no DDL/database provisioning latency).
 2. Platform Administration requires real-time platform-wide analytics, transaction monitoring, and store status controls across all tenants.
 3. Single-schema migrations and seeders keep development, CI/CD, and automated testing fast and reliable on macOS and in production.
 
@@ -75,5 +75,5 @@ While the MVP uses centralized platform Midtrans Sandbox credentials for unified
    - Introduce a dedicated `store_payment_configs` table (accessible only to backend payment services, never exposed via general store settings serialization) storing `provider`, `merchant_id`, and Laravel-encrypted `server_key_encrypted` / `client_key_encrypted` (`Crypt::encryptString`).
    - Refactor `MidtransService` to accept a `PaymentCredentialsResolver` interface that selects tenant credentials if configured/verified, or falls back to platform aggregator credentials.
 2. **Platform-Collected Split Settlement & Payout Ledger:**
-   - If StoreOS remains the Merchant of Record, introduce `tenant_wallet_entries` (`gross_amount`, `platform_fee_amount`, `gateway_fee_amount`, `net_amount`, `status`: `pending` | `available` | `paid_out`) and `payout_requests` tables.
+   - If Shopily remains the Merchant of Record, introduce `tenant_wallet_entries` (`gross_amount`, `platform_fee_amount`, `gateway_fee_amount`, `net_amount`, `status`: `pending` | `available` | `paid_out`) and `payout_requests` tables.
    - Settle funds into each tenant's available balance upon `settlement`/`capture` webhook confirmation, and integrate Midtrans Iris / disbursement APIs for scheduled or on-demand merchant withdrawals.

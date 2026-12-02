@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, ShoppingBag } from 'lucide-react';
@@ -43,7 +44,7 @@ export default function ProductDetailPage() {
         setCartCount(cart.items.reduce((acc, i) => acc + i.quantity, 0));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Product not found.');
+      setError(err instanceof Error ? err.message : 'Produk tidak ditemukan.');
     } finally {
       setLoading(false);
     }
@@ -70,9 +71,9 @@ export default function ProductDetailPage() {
         }),
       });
       setCartCount(cart.items.reduce((acc, i) => acc + i.quantity, 0));
-      notify('Added to cart!');
+      notify('Produk ditambahkan ke keranjang.');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Failed to add item.', 'error');
+      notify(err instanceof Error ? err.message : 'Produk belum dapat ditambahkan.', 'error');
     } finally {
       setAdding(false);
     }
@@ -82,30 +83,30 @@ export default function ProductDetailPage() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <StorefrontHeader storeSlug={slug} storeName={slug} cartCount={cartCount} />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 space-y-6 overflow-x-clip px-4 pb-28 pt-5 sm:px-6 md:py-8 md:pb-8">
         <Link
           href={`/store/${slug}`}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[#536874] hover:text-[#17324d]"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to Store Catalog
+          <ArrowLeft className="h-4 w-4" /> Kembali ke toko
         </Link>
 
         {error && <ErrorBanner message={error} onRetry={load} />}
         {loading || !product ? (
           <LoadingSkeleton rows={4} />
         ) : (
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="aspect-square rounded-xl bg-slate-100 flex items-center justify-center overflow-hidden">
+          <div className="grid min-w-0 grid-cols-1 gap-5 bg-white md:grid-cols-2 md:gap-8 md:border-y md:border-[#dce3e4] md:py-8">
+            <div className="relative flex aspect-square min-w-0 items-center justify-center overflow-hidden bg-[#edf0ec] md:rounded-xl">
               {product.images[0] ? (
-                <img src={product.images[0].url} alt={product.name} className="h-full w-full object-cover" />
+                <Image src={product.images[0].url} alt={product.name} fill unoptimized sizes="(max-width: 767px) 100vw, 50vw" className="object-cover" priority />
               ) : (
                 <ShoppingBag className="h-16 w-16 text-slate-300" />
               )}
             </div>
 
-            <div className="space-y-5">
+            <div className="min-w-0 space-y-5">
               <div>
-                <p className="text-xs text-slate-400">{product.category?.name || 'Product'}</p>
+              <p className="text-sm text-[#66727b]">{product.category?.name || 'Produk'}</p>
                 <h1 className="text-2xl font-semibold text-slate-900 mt-1">{product.name}</h1>
                 <div className="flex items-baseline gap-2.5 mt-3">
                   <span className="text-2xl font-semibold text-slate-900 tabular-nums">
@@ -119,38 +120,38 @@ export default function ProductDetailPage() {
                 </div>
               </div>
 
-              <p className="text-sm text-slate-600 leading-relaxed">
-                {product.description || 'No description provided.'}
+              <p className="text-base leading-7 text-[#536874]">
+                {product.description || 'Informasi produk belum tersedia.'}
               </p>
 
               {product.variants.length > 0 && (
                 <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-slate-700">Select Variant</label>
+                  <label className="block text-sm font-semibold text-[#17324d]">Pilih varian</label>
                   <div className="flex flex-wrap gap-2">
                     {product.variants.map((v) => (
                       <button
                         key={v.id}
                         type="button"
                         onClick={() => setSelectedVariantId(v.id)}
-                        className={`px-3 py-2 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
+                        className={`min-h-11 px-3 py-2 rounded-lg text-sm font-medium border cursor-pointer transition-colors ${
                           activeVariant?.id === v.id
                             ? 'border-slate-900 bg-slate-900 text-white'
                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                         }`}
                       >
-                        {v.name} ({v.stock} left)
+                        {v.name} ({v.stock} tersisa)
                       </button>
                     ))}
                   </div>
                 </div>
               )}
 
-              <div className="flex items-center gap-3 pt-2">
-                <div className="flex items-center border border-slate-200 rounded-lg bg-white">
+              <div className="fixed inset-x-0 bottom-0 z-30 flex min-w-0 items-center gap-2 border-t border-[#dce3e4] bg-white/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:static md:border-0 md:bg-transparent md:p-0 md:pt-2 md:gap-3">
+                <div className="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+                    className="min-h-11 min-w-11 px-3 py-2 text-base font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
                   >
                     −
                   </button>
@@ -158,29 +159,29 @@ export default function ProductDetailPage() {
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.min(activeVariant?.stock || 1, q + 1))}
-                    className="px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+                    className="min-h-11 min-w-11 px-3 py-2 text-base font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
                   >
                     +
                   </button>
                 </div>
 
                 <Button
-                  className="flex-1"
+                  className="min-h-11 min-w-0 flex-1 px-2 text-sm sm:px-4"
                   size="lg"
                   loading={adding}
                   disabled={!activeVariant || activeVariant.stock <= 0}
                   onClick={handleAddToCart}
                 >
-                  {activeVariant && activeVariant.stock > 0 ? 'Add to Cart' : 'Out of Stock'}
+                  {activeVariant && activeVariant.stock > 0 ? 'Tambah ke keranjang' : 'Stok habis'}
                 </Button>
               </div>
 
               {activeVariant && (
-                <div className="text-xs text-slate-500 flex items-center gap-2">
-                  <span>SKU: {activeVariant.sku}</span>
+                <div className="flex items-center gap-2 text-sm text-slate-500">
+                  <span>Kode: {activeVariant.sku}</span>
                   <span>•</span>
                   <Badge tone={activeVariant.stock > 0 ? 'emerald' : 'rose'}>
-                    {activeVariant.stock} available
+                    {activeVariant.stock} tersedia
                   </Badge>
                 </div>
               )}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import { Plus, Trash2, Edit2, Tag, Upload, Images } from 'lucide-react';
 import { AdminShell } from '@/components/layout/AdminShell';
@@ -323,7 +324,8 @@ export default function ProductsPage() {
               action={<Button onClick={openCreateProduct}>Add Product</Button>}
             />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-100">
                   <tr>
@@ -343,11 +345,7 @@ export default function ProductsPage() {
                         <td className="px-5 py-3">
                           <div className="flex items-center gap-3">
                             {p.images[0] ? (
-                              <img
-                                src={p.images[0].url}
-                                alt={p.name}
-                                className="h-10 w-10 rounded-lg object-cover border border-slate-200"
-                              />
+                              <div className="relative h-10 w-10 overflow-hidden rounded-lg border border-slate-200"><Image src={p.images[0].url} alt={p.name} fill sizes="40px" className="object-cover" /></div>
                             ) : (
                               <div className="h-10 w-10 rounded-lg bg-slate-100 flex items-center justify-center text-[10px] text-slate-400">
                                 IMG
@@ -414,6 +412,27 @@ export default function ProductsPage() {
                 </tbody>
               </table>
             </div>
+            <div className="divide-y divide-[#dce3e4] sm:hidden">
+              {products.map((product) => {
+                const stock = product.variants.reduce((total, variant) => total + variant.stock, 0);
+                return <article key={product.id} className="flex gap-3 p-4">
+                  <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-lg bg-[#edf0ec]">
+                    {product.images[0] ? <Image src={product.images[0].url} alt={product.name} fill sizes="80px" className="object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-slate-400">Foto</div>}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2"><h3 className="text-base font-semibold text-[#17324d]">{product.name}</h3><Badge status={product.status}>{product.status}</Badge></div>
+                    <p className="mt-1 text-base font-semibold tabular-nums text-[#256d85]">{formatCurrency(product.base_price, currency)}</p>
+                    <p className="mt-1 text-sm text-[#66727b]">{stock} stok · {product.variants.length} varian</p>
+                    <div className="mt-2 flex gap-1">
+                      <button onClick={() => setImageProduct(product)} aria-label={`Kelola foto ${product.name}`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"><Images className="h-4 w-4" /></button>
+                      <button onClick={() => openEditProduct(product)} aria-label={`Ubah ${product.name}`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"><Edit2 className="h-4 w-4" /></button>
+                      <button onClick={() => setDeleteTarget({ kind: 'product', id: product.id, name: product.name })} aria-label={`Hapus ${product.name}`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50"><Trash2 className="h-4 w-4" /></button>
+                    </div>
+                  </div>
+                </article>;
+              })}
+            </div>
+            </>
           )}
           {pagination && <PaginationControls currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} perPage={pagination.per_page} onPageChange={setPage} />}
         </Card>
@@ -605,7 +624,7 @@ export default function ProductsPage() {
           {imageProduct.images.length === 0 ? <EmptyState title="No product images" description="Upload an image from the product list to add a storefront photo." /> : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {imageProduct.images.map((image) => <div key={image.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <img src={image.url} alt={image.alt_text || imageProduct.name} className="aspect-square w-full object-cover" />
+                <Image src={image.url} alt={image.alt_text || imageProduct.name} width={480} height={480} unoptimized className="aspect-square w-full object-cover" />
                 <div className="flex items-center justify-between p-2"><span className="truncate text-[11px] text-slate-500">{image.is_primary ? 'Primary image' : image.alt_text || 'Product image'}</span><button onClick={() => setImageDeleteTarget({ productId: imageProduct.id, imageId: image.id, name: image.alt_text || imageProduct.name })} className="rounded p-1 text-rose-500 hover:bg-rose-50" aria-label="Remove image"><Trash2 className="h-3.5 w-3.5" /></button></div>
               </div>)}
             </div>

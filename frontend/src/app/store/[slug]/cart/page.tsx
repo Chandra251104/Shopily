@@ -73,14 +73,14 @@ export default function CartPage() {
   const itemCount = cart?.items.reduce((acc, i) => acc + i.quantity, 0) ?? 0;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col bg-[#f7f8f5]">
       <StorefrontHeader storeSlug={slug} storeName={slug} cartCount={itemCount} />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-semibold text-slate-900">Your Shopping Cart</h1>
-          <Link href={`/store/${slug}`} className="text-xs font-medium text-indigo-600 hover:underline">
-            Continue Shopping
+          <h1 className="text-xl font-semibold text-[#17324d]">Keranjang belanja</h1>
+          <Link href={`/store/${slug}`} className="inline-flex min-h-11 items-center text-sm font-medium text-[#256d85] hover:underline">
+            Lanjut belanja
           </Link>
         </div>
 
@@ -91,12 +91,12 @@ export default function CartPage() {
         ) : error ? null : !cart || cart.items.length === 0 ? (
           <Card>
             <EmptyState
-              title="Your cart is empty"
-              description="Browse products in this store and add items to begin checkout."
+              title="Keranjang masih kosong"
+              description="Pilih produk dari toko ini untuk mulai membuat pesanan."
               icon={<ShoppingCart className="h-6 w-6" />}
               action={
                 <Link href={`/store/${slug}`}>
-                  <Button size="sm">Browse Catalog</Button>
+                  <Button className="min-h-11">Lihat produk</Button>
                 </Link>
               }
             />
@@ -107,10 +107,10 @@ export default function CartPage() {
               {cart.items.map((item) => (
                 <div key={item.id} className="p-4 sm:p-5 flex items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="font-semibold text-sm text-slate-900 truncate">
+                    <p className="font-semibold text-base text-slate-900 truncate">
                       {item.product?.name}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-sm text-slate-500">
                       {item.variant?.name} • {formatCurrency(item.unit_price, currency)}
                     </p>
                   </div>
@@ -118,14 +118,14 @@ export default function CartPage() {
                     <div className="flex items-center border border-slate-200 rounded-lg">
                       <button
                         onClick={() => updateQty(item.id, item.quantity - 1)}
-                        className="px-2.5 py-1 text-xs font-medium hover:bg-slate-50 cursor-pointer"
+                        className="min-h-11 min-w-11 px-2.5 py-1 text-base font-medium hover:bg-slate-50 cursor-pointer"
                       >
                         −
                       </button>
                       <span className="px-2.5 py-1 text-xs font-semibold tabular-nums">{item.quantity}</span>
                       <button
                         onClick={() => updateQty(item.id, item.quantity + 1)}
-                        className="px-2.5 py-1 text-xs font-medium hover:bg-slate-50 cursor-pointer"
+                        className="min-h-11 min-w-11 px-2.5 py-1 text-base font-medium hover:bg-slate-50 cursor-pointer"
                       >
                         +
                       </button>
@@ -135,7 +135,8 @@ export default function CartPage() {
                     </span>
                     <button
                       onClick={() => removeItem(item.id)}
-                      className="text-rose-500 hover:bg-rose-50 p-1.5 rounded-lg cursor-pointer"
+                      className="min-h-11 min-w-11 text-rose-500 hover:bg-rose-50 p-1.5 rounded-lg cursor-pointer"
+                      aria-label={`Hapus ${item.product?.name} dari keranjang`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -145,17 +146,17 @@ export default function CartPage() {
             </Card>
 
             <Card className="p-5 h-fit space-y-4">
-              <h3 className="text-sm font-semibold text-slate-900">Order Summary</h3>
+              <h3 className="text-base font-semibold text-slate-900">Ringkasan pesanan</h3>
               <div className="flex justify-between text-sm">
                 <span className="text-slate-500">Subtotal</span>
                 <span className="font-semibold tabular-nums">{formatCurrency(cart.subtotal, currency)}</span>
               </div>
               <p className="text-[11px] text-slate-400">
-                Shipping fee & final payment total are calculated securely at checkout.
+                Ongkir dan total akhir ditampilkan saat Anda menyelesaikan pesanan.
               </p>
               <Link href={`/store/${slug}/checkout`} className="block">
-                <Button className="w-full">
-                  <span>Proceed to Checkout</span>
+                <Button className="min-h-12 w-full">
+                  <span>Lanjut ke pembayaran</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>

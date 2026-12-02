@@ -62,7 +62,7 @@ export default function AdminSelectorPage() {
           <div className="h-8 w-8 rounded-lg bg-slate-900 text-white flex items-center justify-center text-sm font-bold">
             S
           </div>
-          <span>StoreOS</span>
+          <span>Shopily</span>
         </Link>
         <div className="flex items-center gap-2">
           {user.is_platform_admin && (

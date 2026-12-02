@@ -1,19 +1,119 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f7f8f5;
+  --foreground: #17324d;
+  --ink: #17324d;
+  --sea: #256d85;
+  --saffron: #e7b44a;
+  --paper: #f7f8f5;
+  --stone: #66727b;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-plus-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--sea);
+  outline-offset: 3px;
+}
+
+.shopily-home {
+  overflow-x: clip;
+}
+
+.shopily-home-hero {
+  width: min(100%, 1280px);
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shopily-home-hero > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.shopily-home-preview {
+  width: min(100%, 690px);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.shopily-home-preview-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 1024px) {
+  .shopily-home-hero {
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .shopily-home-header-inner {
+    gap: 4px;
+    padding-inline: 16px;
+    box-sizing: border-box;
+  }
+
+  .shopily-home-header-inner nav {
+    flex-shrink: 0;
+    gap: 0;
+  }
+
+  .shopily-home-header-inner nav a {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+
+  .shopily-home-header-inner nav a:first-child {
+    display: none;
+  }
+
+  .shopily-home-preview,
+  .shopily-home-preview > div {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .shopily-home-preview-grid > * {
+    min-width: 0;
+  }
+
+  .text-sm {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  .text-xs {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  button {
+    min-height: 44px;
+  }
+
+  button[aria-label], button[title] {
+    min-width: 44px;
+  }
+
+  input, select, textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
 }

@@ -141,7 +141,7 @@ class OrderService
 
             $shippingFee = (float) ($store->settings['flat_shipping_fee'] ?? 15000);
             $grandTotal = round(max(0.0, ($subtotal - $discountTotal) + $shippingFee), 2);
-            $orderNumber = 'ORD-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
+            $orderNumber = 'SHP-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
 
             $order = Order::create([
                 'store_id' => $store->id,
