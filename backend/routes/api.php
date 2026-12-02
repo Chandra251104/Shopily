@@ -137,8 +137,10 @@ Route::prefix('v1')->group(function (): void {
             Route::delete('/cart/items/{item}', [CartController::class, 'removeItem']);
 
             Route::post('/checkout', [CheckoutController::class, 'checkout']);
-            Route::get('/orders/{orderNumber}', [CheckoutController::class, 'orderStatus']);
-            Route::post('/orders/{orderNumber}/verify-payment', [CheckoutController::class, 'verifyPayment']);
+            Route::get('/orders/{orderNumber}', [CheckoutController::class, 'orderStatus'])->middleware('throttle:10,1');
+            Route::post('/orders/{orderNumber}/verify-payment', [CheckoutController::class, 'verifyPayment'])->middleware('throttle:10,1');
+            Route::post('/orders/{orderNumber}/revoke-access-token', [CheckoutController::class, 'revokeOrderAccessToken'])
+                ->middleware(['auth:sanctum', 'user.active', 'throttle:10,1']);
 
             Route::get('/my-orders', [CheckoutController::class, 'customerOrders'])
                 ->middleware(['auth:sanctum', 'user.active']);

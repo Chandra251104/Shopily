@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { RefreshCw, ExternalLink, CheckCircle2 } from 'lucide-react';
 import { StorefrontHeader } from '@/components/layout/StorefrontHeader';
 import { apiFetch } from '@/lib/api';
@@ -16,10 +16,10 @@ import { ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
 
 export default function OrderTrackingPage() {
   const { slug, orderNumber } = useParams<{ slug: string; orderNumber: string }>();
-  const searchParams = useSearchParams();
   const { notify } = useToast();
 
-  const [emailInput, setEmailInput] = useState(searchParams.get('email') || '');
+  const [orderAccessToken, setOrderAccessToken] = useState('');
+  const [accessReady, setAccessReady] = useState(false);
   const [order, setOrder] = useState<Order | null>(null);
   const [currency, setCurrency] = useState('IDR');
   const [loading, setLoading] = useState(true);
@@ -28,10 +28,13 @@ export default function OrderTrackingPage() {
   const fulfillmentSteps = ['pending_payment', 'paid', 'processing', 'shipped', 'completed'];
 
   const loadOrder = useCallback(async () => {
+    if (!accessReady) return;
     try {
-      const qs = emailInput ? `?email=${encodeURIComponent(emailInput)}` : '';
+      const headers: Record<string, string> = orderAccessToken
+        ? { 'X-Order-Access-Token': orderAccessToken }
+        : {};
       const [res, storefront] = await Promise.all([
-        apiFetch<Order>(`/storefront/${slug}/orders/${orderNumber}${qs}`),
+        apiFetch<Order>(`/storefront/${slug}/orders/${orderNumber}`, { headers }),
         apiFetch<{ store: StoreSummary }>(`/storefront/${slug}`),
       ]);
       setOrder(res);
@@ -42,7 +45,22 @@ export default function OrderTrackingPage() {
     } finally {
       setLoading(false);
     }
-  }, [slug, orderNumber, emailInput]);
+  }, [slug, orderNumber, orderAccessToken, accessReady]);
+
+  useEffect(() => {
+    const storageKey = `shopily_order_access_${slug}_${orderNumber}`;
+    const fragmentParams = new URLSearchParams(window.location.hash.slice(1));
+    const fragmentToken = fragmentParams.get('access_token');
+    const storedToken = fragmentToken || window.sessionStorage.getItem(storageKey) || '';
+
+    if (fragmentToken) {
+      window.sessionStorage.setItem(storageKey, fragmentToken);
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
+
+    setOrderAccessToken(storedToken);
+    setAccessReady(true);
+  }, [slug, orderNumber]);
 
   useEffect(() => {
     loadOrder();
@@ -53,6 +71,7 @@ export default function OrderTrackingPage() {
     try {
       const res = await apiFetch<{ order: Order }>(`/storefront/${slug}/orders/${orderNumber}/verify-payment`, {
         method: 'POST',
+        headers: orderAccessToken ? { 'X-Order-Access-Token': orderAccessToken } : {},
       });
       setOrder(res.order);
       notify('Payment status synced from Midtrans backend verification.');
@@ -81,16 +100,8 @@ export default function OrderTrackingPage() {
         {error && !order && (
           <Card className="p-6 space-y-4">
             <ErrorBanner message={error} />
-            <div className="flex gap-2">
-              <input
-                type="email"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="Enter checkout email to verify ownership"
-                className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm"
-              />
-              <Button onClick={loadOrder}>Lookup Order</Button>
-            </div>
+            <p className="text-sm text-slate-600">Open the private order link from checkout, or sign in to the customer account used for this order.</p>
+            <Button onClick={loadOrder}>Try again</Button>
           </Card>
         )}
 

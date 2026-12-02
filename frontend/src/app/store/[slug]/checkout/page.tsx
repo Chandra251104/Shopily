@@ -15,6 +15,7 @@ import { ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
 
 interface CheckoutResponse {
   order: Order;
+  order_access_token: string;
   payment: {
     midtrans_order_id: string;
     snap_token?: string | null;
@@ -96,7 +97,7 @@ export default function CheckoutPage() {
 
       notify('Order placed! Redirecting to payment status...');
       router.push(
-        `/store/${slug}/orders/${res.order.order_number}?email=${encodeURIComponent(form.customer_email)}`
+        `/store/${slug}/orders/${res.order.order_number}#access_token=${encodeURIComponent(res.order_access_token)}`
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Checkout failed.');

@@ -82,7 +82,8 @@ class StoreOperationsAndPaymentsTest extends TestCase
         $orderNumber = $checkout->json('data.order.order_number');
 
         // Verify payment via backend Midtrans Status API endpoint
-        $this->postJson("/api/v1/storefront/{$store['slug']}/orders/{$orderNumber}/verify-payment")
+        $this->withHeader('X-Order-Access-Token', $checkout->json('data.order_access_token'))
+            ->postJson("/api/v1/storefront/{$store['slug']}/orders/{$orderNumber}/verify-payment")
             ->assertOk()
             ->assertJsonPath('data.order.status', Order::STATUS_PAID)
             ->assertJsonPath('data.order.payment_status', Order::PAYMENT_PAID);

@@ -53,6 +53,15 @@ class Order extends Model
         'notes',
         'paid_at',
         'cancelled_at',
+        'order_access_token_hash',
+        'order_access_token_expires_at',
+        'order_access_token_revoked_at',
+    ];
+
+    protected $hidden = [
+        'order_access_token_hash',
+        'order_access_token_expires_at',
+        'order_access_token_revoked_at',
     ];
 
     protected function casts(): array
@@ -65,6 +74,8 @@ class Order extends Model
             'shipping_address' => 'array',
             'paid_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'order_access_token_expires_at' => 'datetime',
+            'order_access_token_revoked_at' => 'datetime',
         ];
     }
 

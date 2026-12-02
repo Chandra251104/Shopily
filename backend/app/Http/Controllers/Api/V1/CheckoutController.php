@@ -58,6 +58,7 @@ class CheckoutController extends Controller
 
         return ApiResponse::success([
             'order' => $order->fresh(['items', 'customer', 'latestPayment']),
+            'order_access_token' => $result['order_access_token'],
             'payment' => [
                 'midtrans_order_id' => $payment->midtrans_order_id,
                 'snap_token' => $payment->snap_token,
@@ -80,14 +81,8 @@ class CheckoutController extends Controller
             return ApiResponse::error('Order not found.', 404);
         }
 
-        $authUser = $request->user('sanctum');
-        $email = strtolower((string) $request->query('email', ''));
-
-        $ownsViaUser = $authUser && $order->customer && $order->customer->user_id === $authUser->id;
-        $ownsViaEmail = $email !== '' && $order->customer && strtolower($order->customer->email) === $email;
-
-        if (! $ownsViaUser && ! $ownsViaEmail) {
-            return ApiResponse::error('Provide matching customer email or sign in to view order details.', 403);
+        if (! $this->canAccessOrder($request, $order)) {
+            return ApiResponse::error('Order access denied. Use the private link from checkout or sign in to your customer account.', 403);
         }
 
         return ApiResponse::success($order);
@@ -104,6 +99,10 @@ class CheckoutController extends Controller
             return ApiResponse::error('Order or payment record not found.', 404);
         }
 
+        if (! $this->canAccessOrder($request, $order)) {
+            return ApiResponse::error('Order access denied. Use the private link from checkout or sign in to your customer account.', 403);
+        }
+
         if (! $this->midtransService->isConfigured()) {
             return ApiResponse::error('Midtrans Sandbox server key is not configured on backend.', 503);
         }
@@ -114,6 +113,31 @@ class CheckoutController extends Controller
             'order' => $order->fresh(['items', 'latestPayment']),
             'payment' => $payment,
         ], 'Payment status verified from Midtrans.');
+    }
+
+    public function revokeOrderAccessToken(Request $request, Store $store, string $orderNumber): JsonResponse
+    {
+        $order = Order::query()
+            ->with('customer')
+            ->where('order_number', $orderNumber)
+            ->first();
+
+        if (! $order) {
+            return ApiResponse::error('Order not found.', 404);
+        }
+
+        if ($order->customer?->user_id !== $request->user('sanctum')?->id) {
+            return ApiResponse::error('Only the linked customer account can revoke this order access token.', 403);
+        }
+
+        if ($order->order_access_token_revoked_at === null) {
+            $order->forceFill(['order_access_token_revoked_at' => now()])->save();
+        }
+
+        return ApiResponse::success([
+            'order_number' => $order->order_number,
+            'token_revoked_at' => $order->fresh()->order_access_token_revoked_at,
+        ], 'Order access token revoked.');
     }
 
     public function customerOrders(Request $request, Store $store): JsonResponse
@@ -127,5 +151,23 @@ class CheckoutController extends Controller
             ->paginate(15);
 
         return ApiResponse::success($orders);
+    }
+
+    private function canAccessOrder(Request $request, Order $order): bool
+    {
+        $user = $request->user('sanctum');
+        if ($user && $order->customer?->user_id === $user->id) {
+            return true;
+        }
+
+        $providedToken = (string) $request->header('X-Order-Access-Token', '');
+        $storedHash = (string) $order->order_access_token_hash;
+
+        return $providedToken !== ''
+            && $storedHash !== ''
+            && $order->order_access_token_revoked_at === null
+            && $order->order_access_token_expires_at !== null
+            && $order->order_access_token_expires_at->isFuture()
+            && hash_equals($storedHash, hash('sha256', $providedToken));
     }
 }

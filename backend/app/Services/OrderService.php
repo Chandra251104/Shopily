@@ -42,10 +42,20 @@ class OrderService
                 ->where('email', $customerEmail)
                 ->first();
 
+            if ($customer?->user_id !== null && $customer->user_id !== $authUser?->id) {
+                throw ValidationException::withMessages([
+                    'customer_email' => ['This checkout email belongs to another customer account. Sign in with that account or use another email.'],
+                ]);
+            }
+
+            $canAssociateCustomer = $authUser !== null
+                && $authUser->email_verified_at !== null
+                && strtolower(trim($authUser->email)) === $customerEmail;
+
             if (! $customer) {
                 $customer = Customer::create([
                     'store_id' => $store->id,
-                    'user_id' => $authUser?->id,
+                    'user_id' => $canAssociateCustomer ? $authUser->id : null,
                     'name' => $data['customer_name'],
                     'email' => $customerEmail,
                     'phone' => $data['customer_phone'] ?? ($shipping['phone'] ?? null),
@@ -56,7 +66,7 @@ class OrderService
                     'name' => $data['customer_name'],
                     'phone' => $data['customer_phone'] ?? $customer->phone,
                     'default_address' => $shipping,
-                    'user_id' => $customer->user_id ?? $authUser?->id,
+                    'user_id' => $customer->user_id ?? ($canAssociateCustomer ? $authUser->id : null),
                 ]);
             }
 
@@ -143,6 +153,8 @@ class OrderService
             $grandTotal = round(max(0.0, ($subtotal - $discountTotal) + $shippingFee), 2);
             $orderNumber = 'SHP-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
 
+            $orderAccessToken = Str::random(64);
+
             $order = Order::create([
                 'store_id' => $store->id,
                 'customer_id' => $customer->id,
@@ -155,6 +167,8 @@ class OrderService
                 'grand_total' => $grandTotal,
                 'shipping_address' => $shipping,
                 'notes' => $data['notes'] ?? null,
+                'order_access_token_hash' => hash('sha256', $orderAccessToken),
+                'order_access_token_expires_at' => now()->addDays(30),
             ]);
 
             foreach ($preparedLines as $line) {
@@ -218,6 +232,7 @@ class OrderService
             return [
                 'order' => $order->load(['items', 'customer', 'latestPayment']),
                 'payment' => $payment,
+                'order_access_token' => $orderAccessToken,
             ];
         });
     }
