@@ -52,7 +52,7 @@ export function ErrorBanner({
           onClick={onRetry}
           className="text-xs font-semibold text-rose-700 hover:text-rose-900 underline shrink-0"
         >
-          Retry
+          Coba lagi
         </button>
       )}
     </div>

@@ -47,16 +47,6 @@ h1, h2, h3, h4 {
   max-width: 100%;
 }
 
-.shopily-home-preview {
-  width: min(100%, 690px);
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
-.shopily-home-preview-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 @media (min-width: 1024px) {
   .shopily-home-hero {
     grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
@@ -78,20 +68,6 @@ h1, h2, h3, h4 {
   .shopily-home-header-inner nav a {
     padding-inline: 8px;
     font-size: 13px;
-  }
-
-  .shopily-home-header-inner nav a:first-child {
-    display: none;
-  }
-
-  .shopily-home-preview,
-  .shopily-home-preview > div {
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .shopily-home-preview-grid > * {
-    min-width: 0;
   }
 
   .text-sm {

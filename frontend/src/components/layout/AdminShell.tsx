@@ -63,16 +63,16 @@ export function AdminShell({
   })();
 
   const navItems = [
-    { href: `/admin/${storeSlug}`, label: 'Overview', icon: LayoutDashboard, show: true },
-    { href: `/admin/${storeSlug}/products`, label: 'Products', icon: Package, show: can('products.manage') },
-    { href: `/admin/${storeSlug}/categories`, label: 'Categories', icon: Tags, show: can('categories.manage') },
-    { href: `/admin/${storeSlug}/inventory`, label: 'Inventory', icon: Boxes, show: can('inventory.manage') },
-    { href: `/admin/${storeSlug}/orders`, label: 'Orders', icon: ShoppingBag, show: can('orders.manage') },
-    { href: `/admin/${storeSlug}/customers`, label: 'Customers', icon: Users, show: can('customers.view') },
-    { href: `/admin/${storeSlug}/analytics`, label: 'Analytics', icon: BarChart3, show: can('analytics.view') },
-    { href: `/admin/${storeSlug}/staff`, label: 'Staff & Access', icon: ShieldCheck, show: membership?.role === 'owner' },
-    { href: `/admin/${storeSlug}/settings`, label: 'Store Settings', icon: Settings, show: can('store.settings') },
-    { href: '/pricing', label: 'Paket & Harga', icon: CreditCard, show: membership?.role === 'owner' },
+    { href: `/admin/${storeSlug}`, label: 'Ringkasan', icon: LayoutDashboard, show: true },
+    { href: `/admin/${storeSlug}/products`, label: 'Produk', icon: Package, show: can('products.manage') },
+    { href: `/admin/${storeSlug}/categories`, label: 'Kategori', icon: Tags, show: can('categories.manage') },
+    { href: `/admin/${storeSlug}/inventory`, label: 'Stok', icon: Boxes, show: can('inventory.manage') },
+    { href: `/admin/${storeSlug}/orders`, label: 'Pesanan', icon: ShoppingBag, show: can('orders.manage') },
+    { href: `/admin/${storeSlug}/customers`, label: 'Pelanggan', icon: Users, show: can('customers.view') },
+    { href: `/admin/${storeSlug}/analytics`, label: 'Analitik', icon: BarChart3, show: can('analytics.view') },
+    { href: `/admin/${storeSlug}/staff`, label: 'Staf & Akses', icon: ShieldCheck, show: membership?.role === 'owner' },
+    { href: `/admin/${storeSlug}/settings`, label: 'Pengaturan Toko', icon: Settings, show: can('store.settings') },
+    { href: '/pricing', label: 'Paket Langganan', icon: CreditCard, show: membership?.role === 'owner' },
   ].filter((item) => item.show);
 
   const handleLogout = async () => {
@@ -108,7 +108,7 @@ export function AdminShell({
             </div>
             <div>
               <span className="font-semibold text-slate-900 text-sm block leading-none">Shopily</span>
-              <span className="text-[11px] text-slate-500">Merchant Admin</span>
+              <span className="text-[11px] text-slate-500">Panel toko</span>
             </div>
           </Link>
           <button
@@ -124,7 +124,7 @@ export function AdminShell({
         <div className="p-3 border-b border-slate-100">
           <div className="relative">
             <select
-              aria-label="Switch Store"
+              aria-label="Pilih toko"
               value={storeSlug}
               onChange={(e) => router.push(`/admin/${e.target.value}`)}
               className="min-h-11 w-full appearance-none rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-8 py-2 text-sm font-medium text-slate-800 focus:ring-2 focus:ring-slate-900/10"
@@ -141,7 +141,7 @@ export function AdminShell({
           </div>
           {membership?.store?.status && (
             <div className="mt-2 flex items-center justify-between px-1">
-              <span className="text-[11px] text-slate-500 capitalize">Role: {membership.role}</span>
+              <span className="text-[11px] text-slate-500 capitalize">Peran: {membership.role === 'owner' ? 'pemilik' : 'staf'}</span>
               <Badge status={membership.store.status}>{membership.store.status}</Badge>
             </div>
           )}
@@ -175,7 +175,7 @@ export function AdminShell({
             target="_blank"
             className="flex min-h-11 items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100"
           >
-            <span>Open Storefront</span>
+            <span>Lihat etalase</span>
             <ExternalLink className="h-3.5 w-3.5" />
           </Link>
           {user?.is_platform_admin && (
@@ -183,7 +183,7 @@ export function AdminShell({
               href="/platform"
               className="flex min-h-11 items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-indigo-600 hover:bg-indigo-50"
             >
-              <span>Platform Super Admin</span>
+              <span>Admin platform</span>
               <ShieldCheck className="h-3.5 w-3.5" />
             </Link>
           )}
@@ -192,7 +192,7 @@ export function AdminShell({
             className="w-full flex min-h-11 items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
-            <span>Sign Out</span>
+            <span>Keluar</span>
           </button>
         </div>
       </aside>
@@ -204,7 +204,7 @@ export function AdminShell({
             <button
               onClick={() => setSidebarOpen(true)}
               className="lg:hidden inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
-              aria-label="Open menu"
+              aria-label="Buka menu"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -226,15 +226,15 @@ export function AdminShell({
             <LoadingSkeleton rows={5} />
           ) : !membership || membership.status !== 'active' ? (
             <Card className="p-8 text-center">
-              <h2 className="font-semibold text-slate-900">Store access unavailable</h2>
-              <p className="mt-2 text-sm text-slate-500">Your account does not have active membership in this store.</p>
-              <Button className="mt-5" onClick={() => router.push('/admin')}>Choose a store</Button>
+              <h2 className="font-semibold text-slate-900">Akses toko belum tersedia</h2>
+              <p className="mt-2 text-base text-slate-500">Akun Anda belum menjadi anggota aktif di toko ini.</p>
+              <Button className="mt-5" onClick={() => router.push('/admin')}>Pilih toko</Button>
             </Card>
           ) : requiredPermission && !can(requiredPermission) ? (
             <Card className="p-8 text-center">
-              <h2 className="font-semibold text-slate-900">You do not have access to this page</h2>
-              <p className="mt-2 text-sm text-slate-500">Ask the store owner to grant the permission required for this section.</p>
-              <Button className="mt-5" variant="secondary" onClick={() => router.push(`/admin/${storeSlug}`)}>Back to dashboard</Button>
+              <h2 className="font-semibold text-slate-900">Anda tidak memiliki akses ke halaman ini</h2>
+              <p className="mt-2 text-base text-slate-500">Minta pemilik toko memberi izin untuk membuka bagian ini.</p>
+              <Button className="mt-5" variant="secondary" onClick={() => router.push(`/admin/${storeSlug}`)}>Kembali ke ringkasan</Button>
             </Card>
           ) : children}
         </main>

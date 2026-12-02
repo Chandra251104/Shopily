@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ArrowLeft, ArrowRight, Store as StoreIcon } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/lib/toast-context';
 import { Button } from '@/components/ui/Button';
@@ -24,133 +25,102 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     setError(null);
     setSubmitting(true);
 
     try {
-      const res = await register({
+      const result = await register({
         ...form,
         store_name: form.store_name.trim() || undefined,
       });
 
       const redirect = new URLSearchParams(window.location.search).get('redirect');
       if (redirect?.startsWith('/') && !redirect.startsWith('//')) {
-        notify('Account created.');
+        notify('Akun berhasil dibuat.');
         router.push(redirect);
         return;
       }
 
-      if (res.created_store) {
-        notify('Account & store activated!');
-        router.push(`/admin/${res.created_store.slug}`);
+      if (result.created_store) {
+        notify('Akun dan toko berhasil dibuat.');
+        router.push(`/admin/${result.created_store.slug}`);
       } else {
-        notify('Account created!');
+        notify('Akun berhasil dibuat.');
         router.push('/admin');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Registration failed.');
+      setError(err instanceof Error ? err.message : 'Pendaftaran belum berhasil. Periksa kembali data Anda.');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-xs p-6 sm:p-8 space-y-6">
-        <div>
-          <Link href="/" className="inline-flex items-center gap-2 mb-4">
-            <div className="h-8 w-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm">
-              S
-            </div>
-            <span className="font-semibold text-slate-900">Shopily</span>
-          </Link>
-          <h1 className="text-xl font-semibold text-slate-900">Launch your Shopily store</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Self-service onboarding — your store goes live immediately upon creation.
-          </p>
-        </div>
-
-        {error && <ErrorBanner message={error} />}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <main className="min-h-screen bg-[#f7f8f5] px-4 py-6 text-[#17324d] sm:px-6 sm:py-10">
+      <div className="mx-auto grid max-w-5xl overflow-hidden border border-[#dce3e4] bg-white lg:grid-cols-[0.82fr_1.18fr]">
+        <section className="flex flex-col justify-between bg-[#17324d] p-6 text-white sm:p-9 lg:p-10">
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
-            <input
-              required
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-            />
+            <Link href="/" className="inline-flex min-h-11 items-center gap-2.5" aria-label="Kembali ke halaman Shopily">
+              <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-white text-sm font-bold text-[#17324d]">S</span>
+              <span className="text-lg font-semibold tracking-tight">Shopily</span>
+            </Link>
+            <h1 className="mt-10 max-w-md text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">Buat toko dan masukkan produk pertama Anda.</h1>
+            <p className="mt-4 max-w-md text-base leading-7 text-white/75">Siapkan informasi toko, lalu kelola katalog dan pesanan lewat satu dasbor.</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Email</label>
-              <input
-                type="email"
-                required
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Phone</label>
-              <input
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-              />
-            </div>
+          <div className="mt-8 flex items-start gap-3 border-t border-white/20 pt-5">
+            <StoreIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#e7b44a]" />
+            <p className="text-sm leading-6 text-white/75">Nama toko dapat disesuaikan setelah pendaftaran.</p>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              Store Name <span className="text-slate-400">(optional — creates active store)</span>
-            </label>
-            <input
-              value={form.store_name}
-              onChange={(e) => setForm({ ...form, store_name: e.target.value })}
-              placeholder="e.g. Nusantara Craft"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-            />
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Password</label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Confirm</label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={form.password_confirmation}
-                onChange={(e) => setForm({ ...form, password_confirmation: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
-          <Button type="submit" loading={submitting} className="w-full">
-            Create Account & Launch
-          </Button>
-        </form>
+        </section>
 
-        <p className="text-center text-xs text-slate-500">
-          Already registered?{' '}
-          <Link href="/login" className="font-semibold text-slate-900 hover:underline">
-            Sign in
+        <section className="p-5 sm:p-9 lg:p-10">
+          <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#536874] hover:text-[#17324d]">
+            <ArrowLeft className="h-4 w-4" /> Beranda
           </Link>
-        </p>
+          <h2 className="mt-5 text-2xl font-semibold tracking-tight text-[#17324d]">Buat akun pemilik toko</h2>
+          <p className="mt-2 text-base leading-6 text-[#66727b]">Isi informasi kontak dan toko untuk memulai.</p>
+
+          {error && <div className="mt-5"><ErrorBanner message={error} /></div>}
+
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <div>
+              <label htmlFor="owner-name" className="mb-1.5 block text-sm font-medium text-[#445b6c]">Nama lengkap</label>
+              <input id="owner-name" required autoComplete="name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className="min-h-12 w-full rounded-lg border border-[#cbd6d8] px-3 text-base focus-visible:outline-none" />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="owner-email" className="mb-1.5 block text-sm font-medium text-[#445b6c]">Alamat email</label>
+                <input id="owner-email" type="email" required autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} className="min-h-12 w-full rounded-lg border border-[#cbd6d8] px-3 text-base focus-visible:outline-none" />
+              </div>
+              <div>
+                <label htmlFor="owner-phone" className="mb-1.5 block text-sm font-medium text-[#445b6c]">Nomor telepon <span className="font-normal text-[#7c898e]">(opsional)</span></label>
+                <input id="owner-phone" type="tel" autoComplete="tel" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} className="min-h-12 w-full rounded-lg border border-[#cbd6d8] px-3 text-base focus-visible:outline-none" />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="store-name" className="mb-1.5 block text-sm font-medium text-[#445b6c]">Nama toko <span className="font-normal text-[#7c898e]">(opsional)</span></label>
+              <input id="store-name" value={form.store_name} onChange={(event) => setForm({ ...form, store_name: event.target.value })} placeholder="Contoh: Pagi Studio" className="min-h-12 w-full rounded-lg border border-[#cbd6d8] px-3 text-base focus-visible:outline-none" />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="owner-password" className="mb-1.5 block text-sm font-medium text-[#445b6c]">Kata sandi</label>
+                <input id="owner-password" type="password" required minLength={8} autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} className="min-h-12 w-full rounded-lg border border-[#cbd6d8] px-3 text-base focus-visible:outline-none" />
+              </div>
+              <div>
+                <label htmlFor="owner-password-confirm" className="mb-1.5 block text-sm font-medium text-[#445b6c]">Ulangi kata sandi</label>
+                <input id="owner-password-confirm" type="password" required minLength={8} autoComplete="new-password" value={form.password_confirmation} onChange={(event) => setForm({ ...form, password_confirmation: event.target.value })} className="min-h-12 w-full rounded-lg border border-[#cbd6d8] px-3 text-base focus-visible:outline-none" />
+              </div>
+            </div>
+            <Button type="submit" loading={submitting} className="min-h-12 w-full text-base">
+              Buat akun dan toko <ArrowRight className="h-4 w-4" />
+            </Button>
+          </form>
+
+          <p className="mt-5 text-base text-[#66727b]">Sudah punya akun? <Link href="/login" className="font-semibold text-[#256d85] hover:underline">Masuk</Link></p>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

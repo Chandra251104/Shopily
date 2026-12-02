@@ -8,7 +8,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div className={`bg-white rounded-xl border border-slate-200/80 shadow-xs ${className}`}>
+    <div className={`bg-white rounded-lg border border-[#dce3e4] ${className}`}>
       {children}
     </div>
   );
@@ -24,10 +24,10 @@ export function CardHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-5 py-4 border-b border-slate-100">
+    <div className="flex flex-col gap-2 border-b border-[#e5eaea] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-        {description && <p className="text-xs text-slate-500 mt-0.5">{description}</p>}
+        <h3 className="text-base font-semibold text-[#17324d]">{title}</h3>
+        {description && <p className="mt-1 text-sm text-[#66727b]">{description}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>
