@@ -136,6 +136,7 @@ export interface InventoryMovement {
 export interface Customer {
   id: number;
   store_id: number;
+  user_id?: number | null;
   name: string;
   email: string;
   phone?: string | null;

@@ -14,15 +14,23 @@ export class ApiError extends Error {
 
 export function getAuthToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('shopily_token');
+  try {
+    return localStorage.getItem('shopily_token');
+  } catch {
+    return null;
+  }
 }
 
 export function setAuthToken(token: string | null): void {
   if (typeof window === 'undefined') return;
-  if (token) {
-    localStorage.setItem('shopily_token', token);
-  } else {
-    localStorage.removeItem('shopily_token');
+  try {
+    if (token) {
+      localStorage.setItem('shopily_token', token);
+    } else {
+      localStorage.removeItem('shopily_token');
+    }
+  } catch {
+    // Authentication storage can be unavailable in restricted browser contexts.
   }
 }
 

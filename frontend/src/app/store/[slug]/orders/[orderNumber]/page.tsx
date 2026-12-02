@@ -8,6 +8,7 @@ import { StorefrontHeader } from '@/components/layout/StorefrontHeader';
 import { apiFetch } from '@/lib/api';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useToast } from '@/lib/toast-context';
+import { useAuth } from '@/lib/auth-context';
 import { Order, StoreSummary } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -17,6 +18,7 @@ import { ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
 export default function OrderTrackingPage() {
   const { slug, orderNumber } = useParams<{ slug: string; orderNumber: string }>();
   const { notify } = useToast();
+  const { user } = useAuth();
 
   const [orderAccessToken, setOrderAccessToken] = useState('');
   const [accessReady, setAccessReady] = useState(false);
@@ -24,6 +26,8 @@ export default function OrderTrackingPage() {
   const [currency, setCurrency] = useState('IDR');
   const [loading, setLoading] = useState(true);
   const [verifying, setVerifying] = useState(false);
+  const [revoking, setRevoking] = useState(false);
+  const [accessRevoked, setAccessRevoked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fulfillmentSteps = ['pending_payment', 'paid', 'processing', 'shipped', 'completed'];
 
@@ -51,14 +55,25 @@ export default function OrderTrackingPage() {
     const storageKey = `shopily_order_access_${slug}_${orderNumber}`;
     const fragmentParams = new URLSearchParams(window.location.hash.slice(1));
     const fragmentToken = fragmentParams.get('access_token');
-    const storedToken = fragmentToken || window.sessionStorage.getItem(storageKey) || '';
 
     if (fragmentToken) {
-      window.sessionStorage.setItem(storageKey, fragmentToken);
-      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+      // Keep the token in component state so checkout tracking still works if
+      // browser storage is disabled. Persist it when possible for tab reloads.
+      setOrderAccessToken(fragmentToken);
+      try {
+        window.sessionStorage.setItem(storageKey, fragmentToken);
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+      } catch {
+        // Retain the fragment and in-memory token as the fallback.
+      }
+    } else {
+      try {
+        setOrderAccessToken(window.sessionStorage.getItem(storageKey) || '');
+      } catch {
+        setOrderAccessToken('');
+      }
     }
 
-    setOrderAccessToken(storedToken);
     setAccessReady(true);
   }, [slug, orderNumber]);
 
@@ -79,6 +94,21 @@ export default function OrderTrackingPage() {
       notify(err instanceof Error ? err.message : 'Unable to verify with Midtrans.', 'error');
     } finally {
       setVerifying(false);
+    }
+  };
+
+  const handleRevokeOrderAccess = async () => {
+    setRevoking(true);
+    try {
+      await apiFetch(`/storefront/${slug}/orders/${orderNumber}/revoke-access-token`, {
+        method: 'POST',
+      });
+      setAccessRevoked(true);
+      notify('Order link access has been revoked.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to revoke order link access.', 'error');
+    } finally {
+      setRevoking(false);
     }
   };
 
@@ -110,6 +140,20 @@ export default function OrderTrackingPage() {
         ) : (
           order && (
             <Card className="p-6 space-y-6">
+              {user && order.customer?.user_id === user.id && (
+                <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-slate-600">Revoke the private order link if you no longer want it to grant access.</p>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={revoking}
+                    disabled={accessRevoked}
+                    onClick={() => void handleRevokeOrderAccess()}
+                  >
+                    {accessRevoked ? 'Akses link dicabut' : 'Cabut akses link'}
+                  </Button>
+                </div>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-100">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
