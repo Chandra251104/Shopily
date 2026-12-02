@@ -204,6 +204,16 @@ class MidtransService
                 'created_at' => now(),
             ]);
 
+            $isLateNonTerminalStatus = in_array($transactionStatus, ['pending', 'deny', 'cancel', 'expire'], true);
+            $hasTerminalOrderPaymentStatus = in_array($order->payment_status, [
+                Order::PAYMENT_PAID,
+                Order::PAYMENT_REFUNDED,
+            ], true);
+
+            if ($isLateNonTerminalStatus && $hasTerminalOrderPaymentStatus) {
+                return $lockedPayment->fresh();
+            }
+
             $lockedPayment->transaction_status = $transactionStatus;
             $lockedPayment->fraud_status = $fraudStatus;
             $lockedPayment->payment_type = $payload['payment_type'] ?? $lockedPayment->payment_type;

@@ -31,6 +31,7 @@ export default function StaffPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [addError, setAddError] = useState<string | null>(null);
   const [selectedPerms, setSelectedPerms] = useState<string[]>(['products.manage', 'orders.manage']);
   const [saving, setSaving] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<StoreMembership | null>(null);
@@ -62,6 +63,7 @@ export default function StaffPage() {
 
   const handleAddStaff = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAddError(null);
     setSaving(true);
     try {
       await apiFetch(`/stores/${slug}/staff`, {
@@ -76,7 +78,7 @@ export default function StaffPage() {
       setSelectedPerms(['products.manage', 'orders.manage']);
       load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Failed to add staff.', 'error');
+      setAddError(err instanceof Error ? err.message : 'Failed to add staff.');
     } finally {
       setSaving(false);
     }
@@ -213,6 +215,7 @@ export default function StaffPage() {
 
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Create staff access">
         <form onSubmit={handleAddStaff} className="space-y-4">
+          {addError && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{addError}</div>}
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">Staff Name</label>
             <input
@@ -237,12 +240,12 @@ export default function StaffPage() {
             <input
               type="password"
               required
-              minLength={8}
+              minLength={10}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
             />
-            <p className="mt-1 text-[11px] text-slate-500">Used when a new account is created. Existing accounts keep their current password.</p>
+            <p className="mt-1 text-[11px] text-slate-500">At least 10 characters. Used when a new account is created; existing accounts keep their current password.</p>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-2">Permissions</label>

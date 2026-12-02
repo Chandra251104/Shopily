@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -137,6 +138,68 @@ class InventoryAndCheckoutTest extends TestCase
             'status' => Order::STATUS_PAID,
             'payment_status' => Order::PAYMENT_PAID,
         ]);
+
+        foreach (['pending', 'deny', 'cancel', 'expire'] as $index => $lateStatus) {
+            $statusCode = (string) (210 + $index);
+            $transactionId = "late-paid-{$lateStatus}";
+            $signature = hash('sha512', $midtransOrderId.$statusCode.'375000.00'.'SB-Mid-server-TESTKEY');
+
+            $this->postJson('/api/v1/webhooks/midtrans', [
+                'order_id' => $midtransOrderId,
+                'status_code' => $statusCode,
+                'gross_amount' => '375000.00',
+                'transaction_status' => $lateStatus,
+                'transaction_id' => $transactionId,
+                'signature_key' => $signature,
+            ])->assertOk();
+
+            $this->assertDatabaseHas('payment_events', [
+                'event_key' => "{$midtransOrderId}:{$lateStatus}:{$statusCode}:{$transactionId}",
+                'transaction_status' => $lateStatus,
+            ]);
+            $this->assertDatabaseHas('orders', [
+                'order_number' => $orderNumber,
+                'status' => Order::STATUS_PAID,
+                'payment_status' => Order::PAYMENT_PAID,
+            ]);
+            $this->assertSame('settlement', Payment::where('midtrans_order_id', $midtransOrderId)->value('transaction_status'));
+        }
+
+        $refundStatusCode = '220';
+        $refundTransactionId = 'mid-tx-refund-001';
+        $this->postJson('/api/v1/webhooks/midtrans', [
+            'order_id' => $midtransOrderId,
+            'status_code' => $refundStatusCode,
+            'gross_amount' => '375000.00',
+            'transaction_status' => 'refund',
+            'transaction_id' => $refundTransactionId,
+            'signature_key' => hash('sha512', $midtransOrderId.$refundStatusCode.'375000.00'.'SB-Mid-server-TESTKEY'),
+        ])->assertOk();
+
+        foreach (['pending', 'deny', 'cancel', 'expire'] as $index => $lateStatus) {
+            $statusCode = (string) (230 + $index);
+            $transactionId = "late-refunded-{$lateStatus}";
+            $signature = hash('sha512', $midtransOrderId.$statusCode.'375000.00'.'SB-Mid-server-TESTKEY');
+
+            $this->postJson('/api/v1/webhooks/midtrans', [
+                'order_id' => $midtransOrderId,
+                'status_code' => $statusCode,
+                'gross_amount' => '375000.00',
+                'transaction_status' => $lateStatus,
+                'transaction_id' => $transactionId,
+                'signature_key' => $signature,
+            ])->assertOk();
+
+            $this->assertDatabaseHas('payment_events', [
+                'event_key' => "{$midtransOrderId}:{$lateStatus}:{$statusCode}:{$transactionId}",
+                'transaction_status' => $lateStatus,
+            ]);
+            $this->assertDatabaseHas('orders', [
+                'order_number' => $orderNumber,
+                'payment_status' => Order::PAYMENT_REFUNDED,
+            ]);
+            $this->assertSame('refund', Payment::where('midtrans_order_id', $midtransOrderId)->value('transaction_status'));
+        }
 
         // Duplicate webhook is idempotent (customer total_orders remains 1)
         $this->postJson('/api/v1/webhooks/midtrans', [
