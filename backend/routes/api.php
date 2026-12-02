@@ -27,8 +27,8 @@ Route::prefix('v1')->group(function (): void {
 
     // Authentication
     Route::prefix('auth')->group(function (): void {
-        Route::post('/register', [AuthController::class, 'register']);
-        Route::post('/login', [AuthController::class, 'login']);
+        Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:auth-register');
+        Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
 
         Route::middleware(['auth:sanctum', 'user.active'])->group(function (): void {
             Route::post('/logout', [AuthController::class, 'logout']);
@@ -79,8 +79,10 @@ Route::prefix('v1')->group(function (): void {
             });
 
             // Products
-            Route::get('/products', [ProductController::class, 'index']);
-            Route::get('/products/{product}', [ProductController::class, 'show']);
+            Route::middleware('store.permission:'.StorePermissions::PRODUCTS_MANAGE)->group(function (): void {
+                Route::get('/products', [ProductController::class, 'index']);
+                Route::get('/products/{product}', [ProductController::class, 'show']);
+            });
             Route::middleware('store.permission:'.StorePermissions::PRODUCTS_MANAGE)->group(function (): void {
                 Route::post('/products', [ProductController::class, 'store']);
                 Route::put('/products/{product}', [ProductController::class, 'update']);

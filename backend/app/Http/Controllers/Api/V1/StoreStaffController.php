@@ -36,7 +36,12 @@ class StoreStaffController extends Controller
         $validated = $request->validate([
             'name' => ['required_without:user_id', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => [
+                Rule::requiredIf(fn () => ! User::query()->where('email', strtolower((string) $request->input('email')))->exists()),
+                'nullable',
+                'string',
+                'min:10',
+            ],
             'permissions' => ['required', 'array'],
             'permissions.*' => ['string', Rule::in(StorePermissions::all())],
         ]);
@@ -60,7 +65,7 @@ class StoreStaffController extends Controller
                 $user = User::create([
                     'name' => $validated['name'] ?? explode('@', $email)[0],
                     'email' => $email,
-                    'password' => $validated['password'] ?? 'StoreStaff#2026!',
+                    'password' => $validated['password'],
                     'status' => User::STATUS_ACTIVE,
                 ]);
             }

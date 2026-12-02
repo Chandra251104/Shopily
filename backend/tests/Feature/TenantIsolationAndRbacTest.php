@@ -96,6 +96,10 @@ class TenantIsolationAndRbacTest extends TestCase
             'stock' => 5,
         ])->assertCreated();
 
+        $this->withToken($staffToken)
+            ->getJson("/api/v1/stores/{$store['slug']}/products")
+            ->assertOk();
+
         // Denied: view orders, view customers, view analytics, manage staff, update store settings
         $this->withToken($staffToken)->getJson("/api/v1/stores/{$store['slug']}/orders")->assertForbidden();
         $this->withToken($staffToken)->getJson("/api/v1/stores/{$store['slug']}/customers")->assertForbidden();
@@ -112,5 +116,79 @@ class TenantIsolationAndRbacTest extends TestCase
             ->assertJsonPath('data.kpis.total_customers', 0)
             ->assertJsonCount(0, 'data.low_stock_variants')
             ->assertJsonCount(0, 'data.recent_orders');
+    }
+
+    public function test_staff_without_products_manage_cannot_read_admin_catalog_but_storefront_remains_public(): void
+    {
+        $owner = User::factory()->create();
+        $ownerToken = $owner->createToken('owner')->plainTextToken;
+        $store = $this->withToken($ownerToken)->postJson('/api/v1/auth/stores', [
+            'name' => 'Public Catalog Store',
+        ])->assertCreated()->json('data');
+
+        $product = $this->withToken($ownerToken)->postJson("/api/v1/stores/{$store['slug']}/products", [
+            'name' => 'Listed Product',
+            'base_price' => 12000,
+            'sku' => 'LISTED-001',
+            'stock' => 3,
+        ])->assertCreated()->json('data');
+
+        $this->withToken($ownerToken)->postJson("/api/v1/stores/{$store['slug']}/staff", [
+            'name' => 'Limited Staff',
+            'email' => 'limited@store.com',
+            'password' => 'UniqueStaffPass10!',
+            'permissions' => [StorePermissions::CUSTOMERS_VIEW],
+        ])->assertCreated();
+
+        $staffToken = User::where('email', 'limited@store.com')->firstOrFail()
+            ->createToken('staff')->plainTextToken;
+
+        $this->withToken($staffToken)
+            ->getJson("/api/v1/stores/{$store['slug']}/products")
+            ->assertForbidden();
+        $this->withToken($staffToken)
+            ->getJson("/api/v1/stores/{$store['slug']}/products/{$product['id']}")
+            ->assertForbidden();
+
+        $this->getJson("/api/v1/storefront/{$store['slug']}/products")
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Listed Product']);
+    }
+
+    public function test_owner_must_set_staff_password_of_at_least_ten_characters_and_it_is_not_logged(): void
+    {
+        $owner = User::factory()->create();
+        $ownerToken = $owner->createToken('owner')->plainTextToken;
+        $store = $this->withToken($ownerToken)->postJson('/api/v1/auth/stores', [
+            'name' => 'Staff Password Store',
+        ])->assertCreated()->json('data');
+
+        $this->withToken($ownerToken)->postJson("/api/v1/stores/{$store['slug']}/staff", [
+            'name' => 'No Password',
+            'email' => 'missing-password@store.com',
+            'permissions' => [StorePermissions::CUSTOMERS_VIEW],
+        ])->assertUnprocessable()->assertJsonValidationErrors('password');
+
+        $this->withToken($ownerToken)->postJson("/api/v1/stores/{$store['slug']}/staff", [
+            'name' => 'Short Password',
+            'email' => 'short-password@store.com',
+            'password' => 'short1234',
+            'permissions' => [StorePermissions::CUSTOMERS_VIEW],
+        ])->assertUnprocessable()->assertJsonValidationErrors('password');
+
+        $secret = 'OwnerChosenPassword10!';
+        $response = $this->withToken($ownerToken)->postJson("/api/v1/stores/{$store['slug']}/staff", [
+            'name' => 'Secure Staff',
+            'email' => 'secure-staff@store.com',
+            'password' => $secret,
+            'permissions' => [StorePermissions::CUSTOMERS_VIEW],
+        ])->assertCreated();
+
+        $this->assertDatabaseMissing('users', [
+            'email' => 'secure-staff@store.com',
+            'password' => $secret,
+        ]);
+        $this->assertStringNotContainsString($secret, $response->getContent());
+        $this->assertStringNotContainsString($secret, json_encode(\DB::table('activity_logs')->get()->toArray()));
     }
 }
