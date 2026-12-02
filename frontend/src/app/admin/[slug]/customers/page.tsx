@@ -11,42 +11,55 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
+import { PaginationControls } from '@/components/ui/PaginationControls';
+import { useStoreCurrency } from '@/lib/auth-context';
 
 interface CustomerDetailResponse {
   customer: Customer;
-  activity_logs: { id: number; action: string; created_at: string }[];
+  activity_logs: { id: number; action: string; created_at: string; metadata?: Record<string, unknown> | null }[];
 }
 
 export default function CustomersPage() {
   const { slug } = useParams<{ slug: string }>();
+  const currency = useStoreCurrency(slug);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<CustomerDetailResponse | null>(null);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<Pick<Paginated<Customer>, 'current_page' | 'last_page' | 'per_page' | 'total'> | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       const res = await apiFetch<Paginated<Customer>>(
-        `/stores/${slug}/customers?q=${encodeURIComponent(search)}`
+        `/stores/${slug}/customers?q=${encodeURIComponent(search)}&page=${page}`
       );
+      setError(null);
       setCustomers(res.data);
+      setPagination({ current_page: res.current_page, last_page: res.last_page, per_page: res.per_page, total: res.total });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load customers.');
     } finally {
       setLoading(false);
     }
-  }, [slug, search]);
+  }, [slug, search, page]);
 
   useEffect(() => {
     load();
   }, [load]);
 
   const openDetail = async (id: number) => {
-    const res = await apiFetch<CustomerDetailResponse>(`/stores/${slug}/customers/${id}`);
-    setDetail(res);
+    setDetailLoading(true);
+    try {
+      const res = await apiFetch<CustomerDetailResponse>(`/stores/${slug}/customers/${id}`);
+      setDetail(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load customer profile.');
+    } finally {
+      setDetailLoading(false);
+    }
   };
 
   return (
@@ -59,7 +72,7 @@ export default function CustomersPage() {
           </div>
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="Search customer name, email, phone..."
             className="w-full sm:max-w-xs rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
           />
@@ -96,7 +109,7 @@ export default function CustomersPage() {
                       </td>
                       <td className="px-5 py-3 text-xs text-slate-600">{c.phone || '-'}</td>
                       <td className="px-5 py-3 tabular-nums text-xs">{c.total_orders}</td>
-                      <td className="px-5 py-3 font-medium tabular-nums">{formatCurrency(c.total_spent)}</td>
+                      <td className="px-5 py-3 font-medium tabular-nums">{formatCurrency(c.total_spent, currency)}</td>
                       <td className="px-5 py-3 text-xs text-slate-400">{formatDateTime(c.last_order_at)}</td>
                       <td className="px-5 py-3 text-right">
                         <Button size="sm" variant="secondary" onClick={() => openDetail(c.id)}>
@@ -109,6 +122,7 @@ export default function CustomersPage() {
               </table>
             </div>
           )}
+          {pagination && <PaginationControls currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} perPage={pagination.per_page} onPageChange={setPage} />}
         </Card>
       </div>
 
@@ -119,7 +133,7 @@ export default function CustomersPage() {
         description={detail?.customer.email}
         maxWidth="max-w-2xl"
       >
-        {detail && (
+        {detailLoading ? <div className="py-6"><LoadingSkeleton rows={4} /></div> : detail && (
           <div className="space-y-4 text-xs">
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-xl bg-slate-50 p-3">
@@ -129,7 +143,7 @@ export default function CustomersPage() {
               <div className="rounded-xl bg-slate-50 p-3">
                 <p className="text-slate-500">Lifetime Spend</p>
                 <p className="text-lg font-semibold text-slate-900 tabular-nums">
-                  {formatCurrency(detail.customer.total_spent)}
+                  {formatCurrency(detail.customer.total_spent, currency)}
                 </p>
               </div>
               <div className="rounded-xl bg-slate-50 p-3">
@@ -140,7 +154,7 @@ export default function CustomersPage() {
 
             <div>
               <h4 className="font-semibold text-slate-800 mb-2">Order History</h4>
-              <div className="border border-slate-200 rounded-xl divide-y divide-slate-100">
+              {detail.customer.orders?.length ? <div className="border border-slate-200 rounded-xl divide-y divide-slate-100">
                 {(detail.customer.orders || []).map((o) => (
                   <div key={o.id} className="px-4 py-2.5 flex items-center justify-between">
                     <div>
@@ -149,11 +163,18 @@ export default function CustomersPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge status={o.payment_status}>{o.payment_status}</Badge>
-                      <span className="font-semibold tabular-nums">{formatCurrency(o.grand_total)}</span>
+                      <span className="font-semibold tabular-nums">{formatCurrency(o.grand_total, currency)}</span>
                     </div>
                   </div>
                 ))}
-              </div>
+              </div> : <p className="rounded-xl border border-slate-200 p-4 text-slate-500">No orders recorded.</p>}
+            </div>
+
+            <div>
+              <h4 className="font-semibold text-slate-800 mb-2">Recent Activity</h4>
+              {detail.activity_logs.length ? <ol className="space-y-2">
+                {detail.activity_logs.map((activity) => <li key={activity.id} className="flex items-start justify-between gap-4 rounded-lg bg-slate-50 px-3 py-2.5"><span className="font-medium text-slate-700">{activity.action.replaceAll('.', ' ')}</span><time className="shrink-0 text-slate-400">{formatDateTime(activity.created_at)}</time></li>)}
+              </ol> : <p className="rounded-xl border border-slate-200 p-4 text-slate-500">No activity has been recorded.</p>}
             </div>
           </div>
         )}

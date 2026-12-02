@@ -16,13 +16,14 @@ import {
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/lib/toast-context';
-import { formatCurrency, formatDateTime } from '@/lib/format';
+import { formatDateTime } from '@/lib/format';
 import { Paginated, Payment, StoreSummary, User } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/Modal';
-import { ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
+import { EmptyState, ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
+import { PaginationControls } from '@/components/ui/PaginationControls';
 
 type Tab = 'overview' | 'stores' | 'users' | 'transactions' | 'activity' | 'settings';
 
@@ -66,6 +67,9 @@ export default function PlatformAdminPage() {
   const [tab, setTab] = useState<Tab>('overview');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [pagination, setPagination] = useState<{ current_page: number; last_page: number; per_page: number; total: number } | null>(null);
 
   const [dashboard, setDashboard] = useState<PlatformDashboardData | null>(null);
   const [stores, setStores] = useState<StoreSummary[]>([]);
@@ -84,27 +88,45 @@ export default function PlatformAdminPage() {
   const [platformNameInput, setPlatformNameInput] = useState('StoreOS Commerce Cloud');
 
   const loadTabData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       if (tab === 'overview') {
         const d = await apiFetch<PlatformDashboardData>('/platform/dashboard');
         setDashboard(d);
+        setError(null);
+        setPagination(null);
       } else if (tab === 'stores') {
-        const res = await apiFetch<Paginated<StoreSummary>>('/platform/stores');
+        const params = new URLSearchParams({ page: String(page) });
+        if (search.trim()) params.set('q', search.trim());
+        const res = await apiFetch<Paginated<StoreSummary>>(`/platform/stores?${params}`);
         setStores(res.data);
+        setError(null);
+        setPagination({ current_page: res.current_page, last_page: res.last_page, per_page: res.per_page, total: res.total });
       } else if (tab === 'users') {
-        const res = await apiFetch<Paginated<User>>('/platform/users');
+        const params = new URLSearchParams({ page: String(page) });
+        if (search.trim()) params.set('q', search.trim());
+        const res = await apiFetch<Paginated<User>>(`/platform/users?${params}`);
         setUsers(res.data);
+        setError(null);
+        setPagination({ current_page: res.current_page, last_page: res.last_page, per_page: res.per_page, total: res.total });
       } else if (tab === 'transactions') {
-        const res = await apiFetch<Paginated<Payment>>('/platform/transactions');
+        const params = new URLSearchParams({ page: String(page) });
+        if (search.trim()) params.set('q', search.trim());
+        const res = await apiFetch<Paginated<Payment>>(`/platform/transactions?${params}`);
         setTransactions(res.data);
+        setError(null);
+        setPagination({ current_page: res.current_page, last_page: res.last_page, per_page: res.per_page, total: res.total });
       } else if (tab === 'activity') {
-        const res = await apiFetch<Paginated<ActivityEntry>>('/platform/activity-logs');
+        const params = new URLSearchParams({ page: String(page) });
+        if (search.trim()) params.set('action', search.trim());
+        const res = await apiFetch<Paginated<ActivityEntry>>(`/platform/activity-logs?${params}`);
         setLogs(res.data);
+        setError(null);
+        setPagination({ current_page: res.current_page, last_page: res.last_page, per_page: res.per_page, total: res.total });
       } else if (tab === 'settings') {
         const res = await apiFetch<SettingRow[]>('/platform/settings');
         setSettings(res);
+        setError(null);
+        setPagination(null);
         const found = res.find((s) => s.key === 'platform_name');
         if (found && typeof found.value === 'string') {
           setPlatformNameInput(found.value);
@@ -115,7 +137,7 @@ export default function PlatformAdminPage() {
     } finally {
       setLoading(false);
     }
-  }, [tab]);
+  }, [tab, page, search]);
 
   useEffect(() => {
     if (!authLoading && user?.is_platform_admin) {
@@ -220,7 +242,7 @@ export default function PlatformAdminPage() {
             return (
               <button
                 key={item.id}
-                onClick={() => setTab(item.id)}
+                onClick={() => { setTab(item.id); setPage(1); setSearch(''); }}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
                   tab === item.id
                     ? 'bg-white/10 text-white'
@@ -262,7 +284,7 @@ export default function PlatformAdminPage() {
             {navTabs.map((t) => (
               <button
                 key={t.id}
-                onClick={() => setTab(t.id)}
+                onClick={() => { setTab(t.id); setPage(1); setSearch(''); }}
                 className={`px-2.5 py-1 rounded-md text-xs font-medium ${
                   tab === t.id ? 'bg-slate-900 text-white' : 'text-slate-600'
                 }`}
@@ -275,6 +297,9 @@ export default function PlatformAdminPage() {
 
         <main className="p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
           {error && <ErrorBanner message={error} onRetry={loadTabData} />}
+          {['stores', 'users', 'transactions', 'activity'].includes(tab) && !loading && (
+            <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={tab === 'stores' ? 'Search store name or slug' : tab === 'users' ? 'Search name or email' : tab === 'transactions' ? 'Search Midtrans reference' : 'Search action type'} className="w-full max-w-md rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" />
+          )}
           {loading ? (
             <LoadingSkeleton rows={5} />
           ) : (
@@ -283,12 +308,12 @@ export default function PlatformAdminPage() {
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <Card className="p-5">
-                      <p className="text-xs text-slate-500">Platform GMV (Paid)</p>
+                      <p className="text-xs text-slate-500">Paid volume (native amounts)</p>
                       <p className="text-2xl font-semibold text-slate-900 mt-1 tabular-nums">
-                        {formatCurrency(dashboard.kpis.total_gmv)}
+                        {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(dashboard.kpis.total_gmv)}
                       </p>
                       <p className="text-xs text-slate-400 mt-1">
-                        {dashboard.kpis.paid_orders} paid / {dashboard.kpis.total_orders} orders
+                        {dashboard.kpis.paid_orders} paid / {dashboard.kpis.total_orders} orders · currencies not converted
                       </p>
                     </Card>
                     <Card className="p-5">
@@ -350,6 +375,7 @@ export default function PlatformAdminPage() {
                         </tbody>
                       </table>
                     </div>
+                    {dashboard.recent_stores.length === 0 && <EmptyState title="No stores registered yet" description="New tenant stores will appear here." />}
                   </Card>
                 </div>
               )}
@@ -443,6 +469,8 @@ export default function PlatformAdminPage() {
                       </tbody>
                     </table>
                   </div>
+                  {stores.length === 0 && <EmptyState title="No stores found" description={search ? 'Try another search term.' : 'There are no tenant stores yet.'} />}
+                  {pagination && <PaginationControls currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} perPage={pagination.per_page} onPageChange={setPage} />}
                 </Card>
               )}
 
@@ -523,6 +551,8 @@ export default function PlatformAdminPage() {
                       </tbody>
                     </table>
                   </div>
+                  {users.length === 0 && <EmptyState title="No users found" description={search ? 'Try another search term.' : 'There are no platform users yet.'} />}
+                  {pagination && <PaginationControls currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} perPage={pagination.per_page} onPageChange={setPage} />}
                 </Card>
               )}
 
@@ -539,7 +569,7 @@ export default function PlatformAdminPage() {
                           <th className="px-5 py-3">Midtrans Order ID</th>
                           <th className="px-5 py-3">Store</th>
                           <th className="px-5 py-3">Order</th>
-                          <th className="px-5 py-3">Amount</th>
+                          <th className="px-5 py-3">Amount (store currency)</th>
                           <th className="px-5 py-3">Status</th>
                         </tr>
                       </thead>
@@ -552,7 +582,7 @@ export default function PlatformAdminPage() {
                             </td>
                             <td className="px-5 py-3 font-mono text-xs">{tx.order?.order_number}</td>
                             <td className="px-5 py-3 font-medium tabular-nums">
-                              {formatCurrency(tx.gross_amount)}
+                              {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(tx.gross_amount))}
                             </td>
                             <td className="px-5 py-3">
                               <Badge status={tx.transaction_status}>{tx.transaction_status}</Badge>
@@ -562,6 +592,8 @@ export default function PlatformAdminPage() {
                       </tbody>
                     </table>
                   </div>
+                  {transactions.length === 0 && <EmptyState title="No transactions found" description={search ? 'Try another Midtrans reference.' : 'Payment transactions will appear here after checkout.'} />}
+                  {pagination && <PaginationControls currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} perPage={pagination.per_page} onPageChange={setPage} />}
                 </Card>
               )}
 
@@ -582,6 +614,8 @@ export default function PlatformAdminPage() {
                       </div>
                     ))}
                   </div>
+                  {logs.length === 0 && <EmptyState title="No activity found" description={search ? 'Try another action name.' : 'Platform events will appear here.'} />}
+                  {pagination && <PaginationControls currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} perPage={pagination.per_page} onPageChange={setPage} />}
                 </Card>
               )}
 

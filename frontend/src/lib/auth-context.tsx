@@ -28,6 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const refreshMe = useCallback(async () => {
+    await Promise.resolve();
     const token = getAuthToken();
     if (!token) {
       setUser(null);
@@ -113,4 +114,9 @@ export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
   return ctx;
+}
+
+export function useStoreCurrency(storeSlug: string): string {
+  const { user } = useAuth();
+  return user?.store_memberships?.find((membership) => membership.store?.slug === storeSlug)?.store.currency || 'IDR';
 }

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   Package,
+  Tags,
   Boxes,
   ShoppingBag,
   Users,
@@ -21,6 +22,9 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { LoadingSkeleton } from '@/components/ui/States';
 
 export function AdminShell({
   storeSlug,
@@ -38,14 +42,29 @@ export function AdminShell({
   const storeName = membership?.store?.name || storeSlug;
 
   const can = (perm: string) => {
-    if (!membership) return false;
+    if (!membership || membership.status !== 'active') return false;
     if (membership.role === 'owner') return true;
     return membership.permissions?.includes(perm) ?? false;
   };
 
+  const requiredPermission = (() => {
+    const section = pathname.split('/')[3];
+    if (!section) return null;
+    if (section === 'products') return 'products.manage';
+    if (section === 'categories') return 'categories.manage';
+    if (section === 'inventory') return 'inventory.manage';
+    if (section === 'orders') return 'orders.manage';
+    if (section === 'customers') return 'customers.view';
+    if (section === 'analytics') return 'analytics.view';
+    if (section === 'settings') return 'store.settings';
+    if (section === 'staff') return membership?.role === 'owner' ? null : 'staff.manage';
+    return null;
+  })();
+
   const navItems = [
     { href: `/admin/${storeSlug}`, label: 'Overview', icon: LayoutDashboard, show: true },
-    { href: `/admin/${storeSlug}/products`, label: 'Products & Categories', icon: Package, show: can('products.manage') || can('categories.manage') },
+    { href: `/admin/${storeSlug}/products`, label: 'Products', icon: Package, show: can('products.manage') },
+    { href: `/admin/${storeSlug}/categories`, label: 'Categories', icon: Tags, show: can('categories.manage') },
     { href: `/admin/${storeSlug}/inventory`, label: 'Inventory', icon: Boxes, show: can('inventory.manage') },
     { href: `/admin/${storeSlug}/orders`, label: 'Orders', icon: ShoppingBag, show: can('orders.manage') },
     { href: `/admin/${storeSlug}/customers`, label: 'Customers', icon: Users, show: can('customers.view') },
@@ -128,7 +147,7 @@ export function AdminShell({
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
+            const active = pathname === item.href || (item.href.endsWith('/products') && pathname.startsWith(`${item.href}/`));
             return (
               <Link
                 key={item.href}
@@ -199,7 +218,23 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+          {loading ? (
+            <LoadingSkeleton rows={5} />
+          ) : !membership || membership.status !== 'active' ? (
+            <Card className="p-8 text-center">
+              <h2 className="font-semibold text-slate-900">Store access unavailable</h2>
+              <p className="mt-2 text-sm text-slate-500">Your account does not have active membership in this store.</p>
+              <Button className="mt-5" onClick={() => router.push('/admin')}>Choose a store</Button>
+            </Card>
+          ) : requiredPermission && !can(requiredPermission) ? (
+            <Card className="p-8 text-center">
+              <h2 className="font-semibold text-slate-900">You do not have access to this page</h2>
+              <p className="mt-2 text-sm text-slate-500">Ask the store owner to grant the permission required for this section.</p>
+              <Button className="mt-5" variant="secondary" onClick={() => router.push(`/admin/${storeSlug}`)}>Back to dashboard</Button>
+            </Card>
+          ) : children}
+        </main>
       </div>
     </div>
   );

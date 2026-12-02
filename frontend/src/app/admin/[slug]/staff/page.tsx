@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { AdminShell } from '@/components/layout/AdminShell';
 import { apiFetch } from '@/lib/api';
 import { useToast } from '@/lib/toast-context';
@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ConfirmDialog, Modal } from '@/components/ui/Modal';
-import { ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
+import { EmptyState, ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
 
 interface StaffResponse {
   members: StoreMembership[];
@@ -30,16 +30,17 @@ export default function StaffPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('StaffPass123!');
+  const [password, setPassword] = useState('');
   const [selectedPerms, setSelectedPerms] = useState<string[]>(['products.manage', 'orders.manage']);
   const [saving, setSaving] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<StoreMembership | null>(null);
+  const [manageTarget, setManageTarget] = useState<StoreMembership | null>(null);
+  const [memberStatus, setMemberStatus] = useState<'active' | 'disabled'>('active');
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       const res = await apiFetch<StaffResponse>(`/stores/${slug}/staff`);
+      setError(null);
       setMembers(res.members);
       setPermissions(res.available_permissions);
     } catch (err) {
@@ -71,9 +72,36 @@ export default function StaffPage() {
       setAddOpen(false);
       setName('');
       setEmail('');
+      setPassword('');
+      setSelectedPerms(['products.manage', 'orders.manage']);
       load();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Failed to add staff.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openAccessEditor = (member: StoreMembership) => {
+    setManageTarget(member);
+    setSelectedPerms(member.permissions || []);
+    setMemberStatus(member.status === 'disabled' ? 'disabled' : 'active');
+  };
+
+  const handleSaveAccess = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!manageTarget) return;
+    setSaving(true);
+    try {
+      await apiFetch(`/stores/${slug}/staff/${manageTarget.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ permissions: selectedPerms, status: memberStatus }),
+      });
+      notify('Staff access updated.');
+      setManageTarget(null);
+      await load();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to update staff access.', 'error');
     } finally {
       setSaving(false);
     }
@@ -100,7 +128,7 @@ export default function StaffPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">Staff & Access Control</h2>
-            <p className="text-xs text-slate-500">Assign least-privilege permissions per team member.</p>
+            <p className="text-xs text-slate-500">Create team accounts, control access by role, and disable access when needed.</p>
           </div>
           <Button size="sm" onClick={() => setAddOpen(true)}>
             <Plus className="h-3.5 w-3.5" /> Add Staff
@@ -114,6 +142,8 @@ export default function StaffPage() {
             <div className="p-5">
               <LoadingSkeleton rows={3} />
             </div>
+          ) : members.length === 0 ? (
+            <EmptyState title="No team members yet" description="Add staff to delegate day-to-day store operations." action={<Button size="sm" onClick={() => setAddOpen(true)}>Add first staff member</Button>} />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
@@ -148,13 +178,19 @@ export default function StaffPage() {
                       </td>
                       <td className="px-5 py-3 text-right">
                         {m.role !== 'owner' && (
-                          <button
-                            onClick={() => setRemoveTarget(m)}
-                            className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
-                            title="Remove staff"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          <div className="inline-flex items-center gap-1">
+                            <button onClick={() => openAccessEditor(m)} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer" title="Manage access" aria-label={`Manage access for ${m.user?.name}`}>
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button
+                              onClick={() => setRemoveTarget(m)}
+                              className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
+                              title="Remove staff"
+                              aria-label={`Remove ${m.user?.name}`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -166,7 +202,7 @@ export default function StaffPage() {
         </Card>
       </div>
 
-      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Invite / Add Store Staff">
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Create staff access">
         <form onSubmit={handleAddStaff} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">Staff Name</label>
@@ -188,12 +224,16 @@ export default function StaffPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Temporary Password (if new user)</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Initial password</label>
             <input
+              type="password"
+              required
+              minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
             />
+            <p className="mt-1 text-[11px] text-slate-500">Used when a new account is created. Existing accounts keep their current password.</p>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-2">Permissions</label>
@@ -218,9 +258,29 @@ export default function StaffPage() {
               Cancel
             </Button>
             <Button type="submit" loading={saving}>
-              Add Staff Member
+              Create staff access
             </Button>
           </div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(manageTarget)} onClose={() => setManageTarget(null)} title="Manage staff access" description={manageTarget?.user?.email}>
+        <form onSubmit={handleSaveAccess} className="space-y-5">
+          <label className="block text-xs font-medium text-slate-700">Membership status
+            <select value={memberStatus} onChange={(event) => setMemberStatus(event.target.value as 'active' | 'disabled')} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+              <option value="active">Active</option><option value="disabled">Disabled</option>
+            </select>
+          </label>
+          <fieldset>
+            <legend className="mb-2 text-xs font-medium text-slate-700">Permissions</legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {permissions.map((perm) => <label key={perm} className="flex items-start gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-xs cursor-pointer">
+                <input type="checkbox" checked={selectedPerms.includes(perm)} onChange={() => togglePerm(perm)} className="mt-0.5" />
+                <span><span className="block font-mono text-slate-800">{perm}</span><span className="mt-0.5 block text-slate-500">{permissionDescription(perm)}</span></span>
+              </label>)}
+            </div>
+          </fieldset>
+          <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => setManageTarget(null)}>Cancel</Button><Button type="submit" loading={saving}>Save access</Button></div>
         </form>
       </Modal>
 
@@ -235,4 +295,17 @@ export default function StaffPage() {
       />
     </AdminShell>
   );
+}
+
+function permissionDescription(permission: string): string {
+  const descriptions: Record<string, string> = {
+    'products.manage': 'Create, update, and publish products.',
+    'categories.manage': 'Organize and publish catalog categories.',
+    'inventory.manage': 'Adjust stock and view movement history.',
+    'orders.manage': 'View orders and update fulfillment status.',
+    'customers.view': 'View customer profiles and order history.',
+    'analytics.view': 'View revenue, sales, and payment reports.',
+    'store.settings': 'Update store profile and business settings.',
+  };
+  return descriptions[permission] || 'Store access permission.';
 }

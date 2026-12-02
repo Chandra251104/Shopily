@@ -11,6 +11,7 @@ import { Order, ProductVariant } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
+import { useAuth, useStoreCurrency } from '@/lib/auth-context';
 
 interface StoreDashboardData {
   kpis: {
@@ -27,15 +28,22 @@ interface StoreDashboardData {
 
 export default function StoreDashboardPage() {
   const { slug } = useParams<{ slug: string }>();
+  const { hasStorePermission } = useAuth();
+  const currency = useStoreCurrency(slug);
   const [data, setData] = useState<StoreDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const canViewAnalytics = hasStorePermission(slug, 'analytics.view');
+  const canManageOrders = hasStorePermission(slug, 'orders.manage');
+  const canManageProducts = hasStorePermission(slug, 'products.manage');
+  const canManageInventory = hasStorePermission(slug, 'inventory.manage');
+  const canViewCustomers = hasStorePermission(slug, 'customers.view');
+  const primarySection = canManageProducts ? 'products' : hasStorePermission(slug, 'categories.manage') ? 'categories' : canManageInventory ? 'inventory' : canManageOrders ? 'orders' : canViewCustomers ? 'customers' : canViewAnalytics ? 'analytics' : null;
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       const res = await apiFetch<StoreDashboardData>(`/stores/${slug}/dashboard`);
+      setError(null);
       setData(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load dashboard.');
@@ -54,14 +62,14 @@ export default function StoreDashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">Store Overview</h2>
-            <p className="text-xs text-slate-500">Live performance, stock alerts, and incoming orders.</p>
+            <p className="text-xs text-slate-500">A role-aware view of the store areas available to you.</p>
           </div>
-          <Link
-            href={`/admin/${slug}/products`}
+          {primarySection && <Link
+            href={`/admin/${slug}/${primarySection}`}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg px-3 py-2 hover:bg-slate-50 w-fit"
           >
-            Manage Catalog <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+            {primarySection === 'products' ? 'Manage Products' : primarySection === 'categories' ? 'Manage Categories' : primarySection === 'inventory' ? 'Manage Inventory' : primarySection === 'orders' ? 'Manage Orders' : primarySection === 'customers' ? 'View Customers' : 'View Analytics'} <ArrowRight className="h-3.5 w-3.5" />
+          </Link>}
         </div>
 
         {error && <ErrorBanner message={error} onRetry={load} />}
@@ -71,17 +79,17 @@ export default function StoreDashboardPage() {
         ) : (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card className="p-5">
+              {canViewAnalytics && <Card className="p-5">
                 <div className="flex items-center justify-between text-slate-500 text-xs">
                   <span>Paid Revenue</span>
                   <DollarSign className="h-4 w-4 text-emerald-600" />
                 </div>
                 <p className="text-2xl font-semibold text-slate-900 mt-2 tabular-nums">
-                  {formatCurrency(data.kpis.revenue)}
+                  {formatCurrency(data.kpis.revenue, currency)}
                 </p>
                 <p className="text-xs text-slate-400 mt-1">{data.kpis.total_orders} total orders</p>
-              </Card>
-              <Card className="p-5">
+              </Card>}
+              {canManageOrders && <Card className="p-5">
                 <div className="flex items-center justify-between text-slate-500 text-xs">
                   <span>Pending Orders</span>
                   <ShoppingBag className="h-4 w-4 text-amber-600" />
@@ -90,8 +98,8 @@ export default function StoreDashboardPage() {
                   {data.kpis.pending_orders}
                 </p>
                 <p className="text-xs text-slate-400 mt-1">Awaiting payment or shipment</p>
-              </Card>
-              <Card className="p-5">
+              </Card>}
+              {canManageProducts && <Card className="p-5">
                 <div className="flex items-center justify-between text-slate-500 text-xs">
                   <span>Active Products</span>
                   <Package className="h-4 w-4 text-indigo-600" />
@@ -100,10 +108,10 @@ export default function StoreDashboardPage() {
                   {data.kpis.active_products}
                 </p>
                 <p className="text-xs text-slate-400 mt-1">
-                  {data.kpis.low_stock_count} low-stock alerts
+                  {canManageInventory ? `${data.kpis.low_stock_count} low-stock alerts` : 'Catalog performance'}
                 </p>
-              </Card>
-              <Card className="p-5">
+              </Card>}
+              {canViewCustomers && <Card className="p-5">
                 <div className="flex items-center justify-between text-slate-500 text-xs">
                   <span>Customers</span>
                   <Users className="h-4 w-4 text-slate-600" />
@@ -112,11 +120,11 @@ export default function StoreDashboardPage() {
                   {data.kpis.total_customers}
                 </p>
                 <p className="text-xs text-slate-400 mt-1">Store-scoped customer profiles</p>
-              </Card>
+              </Card>}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <Card className="lg:col-span-2">
+              {canManageOrders && <Card className="lg:col-span-2">
                 <CardHeader
                   title="Recent Orders"
                   action={
@@ -144,7 +152,7 @@ export default function StoreDashboardPage() {
                           <tr key={o.id}>
                             <td className="px-5 py-3 font-mono text-xs font-medium">{o.order_number}</td>
                             <td className="px-5 py-3 text-xs">{o.customer?.name}</td>
-                            <td className="px-5 py-3 font-medium tabular-nums">{formatCurrency(o.grand_total)}</td>
+                            <td className="px-5 py-3 font-medium tabular-nums">{formatCurrency(o.grand_total, currency)}</td>
                             <td className="px-5 py-3">
                               <Badge status={o.status}>{o.status.replace('_', ' ')}</Badge>
                             </td>
@@ -155,9 +163,9 @@ export default function StoreDashboardPage() {
                     </table>
                   </div>
                 )}
-              </Card>
+              </Card>}
 
-              <Card>
+              {canManageInventory && <Card>
                 <CardHeader
                   title="Low Stock Alerts"
                   action={
@@ -185,7 +193,13 @@ export default function StoreDashboardPage() {
                     ))}
                   </div>
                 )}
-              </Card>
+              </Card>}
+              {!canManageOrders && !canManageInventory && !canViewAnalytics && !canManageProducts && !canViewCustomers && (
+                <Card className="lg:col-span-3 p-8 text-center">
+                  <h3 className="font-semibold text-slate-900">Welcome to your store</h3>
+                  <p className="mt-2 text-sm text-slate-500">Your account does not have dashboard permissions yet. Ask the store owner to grant access to the areas you need.</p>
+                </Card>
+              )}
             </div>
           </>
         )}

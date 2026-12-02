@@ -66,31 +66,43 @@ class StoreController extends Controller
         return ApiResponse::success($store->fresh(), 'Store settings updated.');
     }
 
-    public function dashboard(Store $store): JsonResponse
+    public function dashboard(Request $request, Store $store): JsonResponse
     {
-        $paidRevenue = (float) Order::query()
-            ->where('payment_status', Order::PAYMENT_PAID)
-            ->sum('grand_total');
+        /** @var StoreMember $member */
+        $member = $request->attributes->get('store_member');
+        $isOwner = $member->role === StoreMember::ROLE_OWNER;
+        $can = fn (string $permission): bool => $isOwner || in_array($permission, $member->permissions ?? [], true);
 
-        $totalOrders = Order::query()->count();
-        $pendingOrders = Order::query()
-            ->whereIn('status', [Order::STATUS_PENDING_PAYMENT, Order::STATUS_PAID, Order::STATUS_PROCESSING])
-            ->count();
-        $activeProducts = Product::query()->where('status', Product::STATUS_ACTIVE)->count();
-        $totalCustomers = Customer::query()->count();
+        $canViewAnalytics = $can(StorePermissions::ANALYTICS_VIEW);
+        $canManageOrders = $can(StorePermissions::ORDERS_MANAGE);
+        $canManageProducts = $can(StorePermissions::PRODUCTS_MANAGE);
+        $canViewCustomers = $can(StorePermissions::CUSTOMERS_VIEW);
+        $canManageInventory = $can(StorePermissions::INVENTORY_MANAGE);
 
-        $lowStockVariants = ProductVariant::query()
-            ->with('product:id,name,slug')
-            ->whereColumn('stock', '<=', 'low_stock_threshold')
-            ->orderBy('stock')
-            ->limit(10)
-            ->get();
+        $paidRevenue = $canViewAnalytics
+            ? (float) Order::query()->where('payment_status', Order::PAYMENT_PAID)->sum('grand_total')
+            : 0.0;
+        $totalOrders = $canViewAnalytics ? Order::query()->count() : 0;
+        $pendingOrders = $canManageOrders
+            ? Order::query()->whereIn('status', [Order::STATUS_PENDING_PAYMENT, Order::STATUS_PAID, Order::STATUS_PROCESSING])->count()
+            : 0;
+        $activeProducts = $canManageProducts
+            ? Product::query()->where('status', Product::STATUS_ACTIVE)->count()
+            : 0;
+        $totalCustomers = $canViewCustomers ? Customer::query()->count() : 0;
 
-        $recentOrders = Order::query()
-            ->with('customer:id,name,email')
-            ->latest()
-            ->limit(8)
-            ->get();
+        $lowStockVariants = $canManageInventory
+            ? ProductVariant::query()
+                ->with('product:id,name,slug')
+                ->whereColumn('stock', '<=', 'low_stock_threshold')
+                ->orderBy('stock')
+                ->limit(10)
+                ->get()
+            : collect();
+
+        $recentOrders = $canManageOrders
+            ? Order::query()->with('customer:id,name,email')->latest()->limit(8)->get()
+            : collect();
 
         return ApiResponse::success([
             'kpis' => [

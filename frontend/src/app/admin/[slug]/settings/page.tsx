@@ -32,10 +32,9 @@ export default function StoreSettingsPage() {
   });
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       const res = await apiFetch<{ store: StoreSummary }>(`/stores/${slug}`);
+      setError(null);
       const s = res.store;
       setForm({
         name: s.name || '',
@@ -154,6 +153,18 @@ export default function StoreSettingsPage() {
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
                 />
+              </div>
+              <div className="max-w-xs">
+                <label className="block text-xs font-medium text-slate-700 mb-1">Store Currency (ISO 4217)</label>
+                <input
+                  required
+                  minLength={3}
+                  maxLength={3}
+                  value={form.currency}
+                  onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase() })}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono uppercase"
+                />
+                <p className="mt-1 text-[11px] text-slate-400">Prices are displayed and stored in this currency.</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>

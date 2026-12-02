@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
+import { PaginationControls } from '@/components/ui/PaginationControls';
 
 export default function InventoryPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -20,36 +21,41 @@ export default function InventoryPage() {
 
   const [tab, setTab] = useState<'stock' | 'movements'>('stock');
   const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [search, setSearch] = useState('');
   const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [movements, setMovements] = useState<InventoryMovement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<Pick<Paginated<ProductVariant>, 'current_page' | 'last_page' | 'per_page' | 'total'> | null>(null);
 
   const [adjustTarget, setAdjustTarget] = useState<ProductVariant | null>(null);
   const [qtyChange, setQtyChange] = useState('5');
-  const [adjType, setAdjType] = useState<'restock' | 'adjustment'>('restock');
+  const [adjType, setAdjType] = useState<'restock' | 'adjustment' | 'return'>('restock');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       if (tab === 'stock') {
         const res = await apiFetch<Paginated<ProductVariant>>(
-          `/stores/${slug}/inventory?low_stock_only=${lowStockOnly ? 1 : 0}`
+          `/stores/${slug}/inventory?low_stock_only=${lowStockOnly ? 1 : 0}&q=${encodeURIComponent(search)}&page=${page}`
         );
         setVariants(res.data);
+        setError(null);
+        setPagination({ current_page: res.current_page, last_page: res.last_page, per_page: res.per_page, total: res.total });
       } else {
-        const res = await apiFetch<Paginated<InventoryMovement>>(`/stores/${slug}/inventory/movements`);
+        const res = await apiFetch<Paginated<InventoryMovement>>(`/stores/${slug}/inventory/movements?page=${page}`);
         setMovements(res.data);
+        setError(null);
+        setPagination({ current_page: res.current_page, last_page: res.last_page, per_page: res.per_page, total: res.total });
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load inventory.');
     } finally {
       setLoading(false);
     }
-  }, [slug, tab, lowStockOnly]);
+  }, [slug, tab, lowStockOnly, search, page]);
 
   useEffect(() => {
     load();
@@ -94,14 +100,14 @@ export default function InventoryPage() {
             <Button
               size="sm"
               variant={tab === 'stock' ? 'primary' : 'secondary'}
-              onClick={() => setTab('stock')}
+              onClick={() => { setTab('stock'); setPage(1); }}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" /> Stock Levels
             </Button>
             <Button
               size="sm"
               variant={tab === 'movements' ? 'primary' : 'secondary'}
-              onClick={() => setTab('movements')}
+              onClick={() => { setTab('movements'); setPage(1); }}
             >
               <History className="h-3.5 w-3.5" /> Movement History
             </Button>
@@ -109,15 +115,13 @@ export default function InventoryPage() {
         </div>
 
         {tab === 'stock' && (
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={lowStockOnly}
-              onChange={(e) => setLowStockOnly(e.target.checked)}
-              className="rounded border-slate-300"
-            />
-            Show low-stock SKUs only
-          </label>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search product or SKU" className="w-full max-w-sm rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" />
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <input type="checkbox" checked={lowStockOnly} onChange={(e) => { setLowStockOnly(e.target.checked); setPage(1); }} className="rounded border-slate-300" />
+              Show low-stock SKUs only
+            </label>
+          </div>
         )}
 
         {error && <ErrorBanner message={error} onRetry={load} />}
@@ -230,6 +234,7 @@ export default function InventoryPage() {
               </table>
             </div>
           )}
+          {pagination && <PaginationControls currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} perPage={pagination.per_page} onPageChange={setPage} />}
         </Card>
       </div>
 
@@ -249,10 +254,11 @@ export default function InventoryPage() {
               <label className="block text-xs font-medium text-slate-700 mb-1">Type</label>
               <select
                 value={adjType}
-                onChange={(e) => setAdjType(e.target.value as 'restock' | 'adjustment')}
+                onChange={(e) => setAdjType(e.target.value as 'restock' | 'adjustment' | 'return')}
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white"
               >
                 <option value="restock">Restock (+)</option>
+                <option value="return">Customer Return (+)</option>
                 <option value="adjustment">Manual Adjustment (+/-)</option>
               </select>
             </div>

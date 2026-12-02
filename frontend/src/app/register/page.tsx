@@ -35,6 +35,13 @@ export default function RegisterPage() {
         store_name: form.store_name.trim() || undefined,
       });
 
+      const redirect = new URLSearchParams(window.location.search).get('redirect');
+      if (redirect?.startsWith('/') && !redirect.startsWith('//')) {
+        notify('Account created.');
+        router.push(redirect);
+        return;
+      }
+
       if (res.created_store) {
         notify('Account & store activated!');
         router.push(`/admin/${res.created_store.slug}`);

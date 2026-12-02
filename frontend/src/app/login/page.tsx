@@ -27,6 +27,12 @@ export default function LoginPage() {
       const user = await login(email, password);
       notify(`Welcome back, ${user.name}!`);
 
+      const redirect = new URLSearchParams(window.location.search).get('redirect');
+      if (redirect?.startsWith('/') && !redirect.startsWith('//')) {
+        router.push(redirect);
+        return;
+      }
+
       if (user.is_platform_admin) {
         router.push('/platform');
       } else if (user.store_memberships && user.store_memberships.length > 0) {
@@ -92,6 +98,8 @@ export default function LoginPage() {
           <p>Platform Admin: <span className="font-mono">admin@storeos.local</span></p>
           <p>Store Owner (TechNova): <span className="font-mono">merchant@technova.local</span></p>
           <p>Store Owner (Kopi): <span className="font-mono">owner@kopinusantara.local</span></p>
+          <p>Store Staff (TechNova): <span className="font-mono">staff@technova.local</span></p>
+          <p>Customer: <span className="font-mono">customer@storeos.local</span></p>
         </div>
 
         <p className="text-center text-xs text-slate-500">

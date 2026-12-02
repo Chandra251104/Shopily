@@ -12,13 +12,20 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ConfirmDialog, Modal } from '@/components/ui/Modal';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
+import { PaginationControls } from '@/components/ui/PaginationControls';
+import { useStoreCurrency } from '@/lib/auth-context';
 
 export default function OrdersPage() {
   const { slug } = useParams<{ slug: string }>();
+  const currency = useStoreCurrency(slug);
   const { notify } = useToast();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [statusFilter, setStatusFilter] = useState('');
+  const [paymentFilter, setPaymentFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<Pick<Paginated<Order>, 'current_page' | 'last_page' | 'per_page' | 'total'> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,18 +34,22 @@ export default function OrdersPage() {
   const [updating, setUpdating] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
-      const qs = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : '';
+      const params = new URLSearchParams({ page: String(page) });
+      if (statusFilter) params.set('status', statusFilter);
+      if (paymentFilter) params.set('payment_status', paymentFilter);
+      if (search.trim()) params.set('q', search.trim());
+      const qs = `?${params.toString()}`;
       const res = await apiFetch<Paginated<Order>>(`/stores/${slug}/orders${qs}`);
       setOrders(res.data);
+      setError(null);
+      setPagination({ current_page: res.current_page, last_page: res.last_page, per_page: res.per_page, total: res.total });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load orders.');
     } finally {
       setLoading(false);
     }
-  }, [slug, statusFilter]);
+  }, [slug, statusFilter, paymentFilter, search, page]);
 
   useEffect(() => {
     load();
@@ -81,11 +92,9 @@ export default function OrdersPage() {
               Review incoming orders, fulfillment stages, Midtrans payments, and cancellations.
             </p>
           </div>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium"
-          >
+          <div className="flex flex-wrap gap-2">
+          <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search order number" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs" />
+          <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium">
             <option value="">All Statuses</option>
             <option value="pending_payment">Pending Payment</option>
             <option value="paid">Paid</option>
@@ -94,6 +103,10 @@ export default function OrdersPage() {
             <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
           </select>
+          <select value={paymentFilter} onChange={(e) => { setPaymentFilter(e.target.value); setPage(1); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium">
+            <option value="">All Payment States</option><option value="unpaid">Unpaid</option><option value="pending">Pending</option><option value="paid">Paid</option><option value="failed">Failed</option><option value="expired">Expired</option><option value="refunded">Refunded</option>
+          </select>
+          </div>
         </div>
 
         {error && <ErrorBanner message={error} onRetry={load} />}
@@ -126,7 +139,7 @@ export default function OrdersPage() {
                         <p className="font-medium text-slate-900">{o.customer?.name}</p>
                         <p className="text-slate-400">{o.customer?.email}</p>
                       </td>
-                      <td className="px-5 py-3 font-medium tabular-nums">{formatCurrency(o.grand_total)}</td>
+                      <td className="px-5 py-3 font-medium tabular-nums">{formatCurrency(o.grand_total, currency)}</td>
                       <td className="px-5 py-3">
                         <Badge status={o.payment_status}>{o.payment_status}</Badge>
                       </td>
@@ -144,6 +157,7 @@ export default function OrdersPage() {
               </table>
             </div>
           )}
+          {pagination && <PaginationControls currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} perPage={pagination.per_page} onPageChange={setPage} />}
         </Card>
       </div>
 
@@ -200,11 +214,11 @@ export default function OrdersPage() {
               </div>
               <div className="rounded-xl border border-slate-200 p-3.5 space-y-1">
                 <p className="font-semibold text-slate-800">Payment Summary</p>
-                <p>Subtotal: {formatCurrency(selectedOrder.subtotal)}</p>
-                <p>Discount: -{formatCurrency(selectedOrder.discount_total)}</p>
-                <p>Shipping: {formatCurrency(selectedOrder.shipping_fee)}</p>
+                <p>Subtotal: {formatCurrency(selectedOrder.subtotal, currency)}</p>
+                <p>Discount: -{formatCurrency(selectedOrder.discount_total, currency)}</p>
+                <p>Shipping: {formatCurrency(selectedOrder.shipping_fee, currency)}</p>
                 <p className="font-semibold text-slate-900 pt-1">
-                  Grand Total: {formatCurrency(selectedOrder.grand_total)}
+                  Grand Total: {formatCurrency(selectedOrder.grand_total, currency)}
                 </p>
               </div>
             </div>
@@ -229,7 +243,7 @@ export default function OrdersPage() {
                       </td>
                       <td className="px-4 py-2.5 tabular-nums">{item.quantity}</td>
                       <td className="px-4 py-2.5 text-right font-medium tabular-nums">
-                        {formatCurrency(item.line_total)}
+                        {formatCurrency(item.line_total, currency)}
                       </td>
                     </tr>
                   ))}

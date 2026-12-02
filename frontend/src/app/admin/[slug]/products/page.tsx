@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Plus, Trash2, Edit2, Tag, Upload } from 'lucide-react';
+import { Plus, Trash2, Edit2, Tag, Upload, Images } from 'lucide-react';
 import { AdminShell } from '@/components/layout/AdminShell';
 import { apiFetch } from '@/lib/api';
 import { useToast } from '@/lib/toast-context';
@@ -13,6 +13,9 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ConfirmDialog, Modal } from '@/components/ui/Modal';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
+import { useAuth } from '@/lib/auth-context';
+import { useStoreCurrency } from '@/lib/auth-context';
+import { PaginationControls } from '@/components/ui/PaginationControls';
 
 interface VariantDraft {
   id?: number;
@@ -20,17 +23,25 @@ interface VariantDraft {
   sku: string;
   price: string;
   stock: string;
+  is_active: boolean;
 }
 
 export default function ProductsPage() {
   const { slug } = useParams<{ slug: string }>();
+  const { hasStorePermission } = useAuth();
+  const currency = useStoreCurrency(slug);
   const { notify } = useToast();
+  const canManageCategories = hasStorePermission(slug, 'categories.manage');
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<Pick<Paginated<Product>, 'current_page' | 'last_page' | 'per_page' | 'total'> | null>(null);
 
   // Product modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -46,7 +57,7 @@ export default function ProductsPage() {
     discount_value: '0',
   });
   const [variants, setVariants] = useState<VariantDraft[]>([
-    { name: 'Default', sku: '', price: '', stock: '10' },
+    { name: 'Default', sku: '', price: '', stock: '10', is_active: true },
   ]);
 
   // Category modal state
@@ -56,23 +67,29 @@ export default function ProductsPage() {
 
   // Delete confirmation
   const [deleteTarget, setDeleteTarget] = useState<{ kind: 'product' | 'category'; id: number; name: string } | null>(null);
+  const [imageProduct, setImageProduct] = useState<Product | null>(null);
+  const [imageDeleteTarget, setImageDeleteTarget] = useState<{ productId: number; imageId: number; name: string } | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
+      const params = new URLSearchParams({ page: String(page) });
+      if (search.trim()) params.set('q', search.trim());
+      if (statusFilter) params.set('status', statusFilter);
+      if (categoryFilter) params.set('category_id', categoryFilter);
       const [prodRes, catRes] = await Promise.all([
-        apiFetch<Paginated<Product>>(`/stores/${slug}/products?q=${encodeURIComponent(search)}`),
+        apiFetch<Paginated<Product>>(`/stores/${slug}/products?${params.toString()}`),
         apiFetch<Category[]>(`/stores/${slug}/categories`),
       ]);
       setProducts(prodRes.data);
+      setError(null);
+      setPagination({ current_page: prodRes.current_page, last_page: prodRes.last_page, per_page: prodRes.per_page, total: prodRes.total });
       setCategories(catRes);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load catalog.');
     } finally {
       setLoading(false);
     }
-  }, [slug, search]);
+  }, [slug, search, statusFilter, categoryFilter, page]);
 
   useEffect(() => {
     load();
@@ -89,7 +106,7 @@ export default function ProductsPage() {
       discount_type: 'none',
       discount_value: '0',
     });
-    setVariants([{ name: 'Default', sku: '', price: '', stock: '10' }]);
+    setVariants([{ name: 'Default', sku: '', price: '', stock: '10', is_active: true }]);
     setModalOpen(true);
   };
 
@@ -111,6 +128,7 @@ export default function ProductsPage() {
         sku: v.sku,
         price: String(v.price),
         stock: String(v.stock),
+        is_active: v.is_active,
       }))
     );
     setModalOpen(true);
@@ -134,6 +152,7 @@ export default function ProductsPage() {
           sku: v.sku,
           price: Number(v.price || form.base_price),
           stock: Number(v.stock || 0),
+          is_active: v.is_active,
         })),
       };
 
@@ -170,9 +189,29 @@ export default function ProductsPage() {
         body: fd,
       });
       notify('Image uploaded.');
-      load();
+      await load();
+      if (imageProduct?.id === productId) {
+        setImageProduct(await apiFetch<Product>(`/stores/${slug}/products/${productId}`));
+      }
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Failed to upload image.', 'error');
+    }
+  };
+
+  const handleImageDelete = async () => {
+    if (!imageDeleteTarget) return;
+    setSaving(true);
+    try {
+      await apiFetch(`/stores/${slug}/products/${imageDeleteTarget.productId}/images/${imageDeleteTarget.imageId}`, { method: 'DELETE' });
+      notify('Product image removed.');
+      setImageDeleteTarget(null);
+      await load();
+      const updated = await apiFetch<Product>(`/stores/${slug}/products/${imageDeleteTarget.productId}`);
+      setImageProduct(updated);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to remove image.', 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -224,9 +263,9 @@ export default function ProductsPage() {
             <p className="text-xs text-slate-500">Manage SKUs, variants, discounts, and product photos.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setCatModalOpen(true)}>
+            {canManageCategories && <Button variant="secondary" size="sm" onClick={() => setCatModalOpen(true)}>
               <Tag className="h-3.5 w-3.5" /> New Category
-            </Button>
+            </Button>}
             <Button size="sm" onClick={openCreateProduct}>
               <Plus className="h-3.5 w-3.5" /> Add Product
             </Button>
@@ -246,26 +285,28 @@ export default function ProductsPage() {
               >
                 {cat.name}
                 <span className="text-slate-400">({cat.products_count ?? 0})</span>
-                <button
+                {canManageCategories && <button
                   onClick={() => setDeleteTarget({ kind: 'category', id: cat.id, name: cat.name })}
                   className="text-slate-400 hover:text-rose-600 ml-0.5 cursor-pointer"
                   aria-label={`Delete ${cat.name}`}
                 >
                   ×
-                </button>
+                </button>}
               </span>
             ))
           )}
         </div>
 
         {/* Search */}
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="Search product name or SKU..."
             className="w-full sm:max-w-xs rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
           />
+          <select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"><option value="">All statuses</option><option value="active">Active</option><option value="draft">Draft</option><option value="archived">Archived</option></select>
+          <select value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setPage(1); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"><option value="">All categories</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>
         </div>
 
         {error && <ErrorBanner message={error} onRetry={load} />}
@@ -320,13 +361,13 @@ export default function ProductsPage() {
                         </td>
                         <td className="px-5 py-3 text-xs text-slate-600">{p.category?.name || 'Uncategorized'}</td>
                         <td className="px-5 py-3 tabular-nums">
-                          <p className="font-medium text-slate-900">{formatCurrency(p.base_price)}</p>
+                          <p className="font-medium text-slate-900">{formatCurrency(p.base_price, currency)}</p>
                           {p.discount_type !== 'none' && Number(p.discount_value) > 0 && (
                             <p className="text-[11px] text-emerald-600">
                               Discount:{' '}
                               {p.discount_type === 'percentage'
                                 ? `${p.discount_value}%`
-                                : formatCurrency(p.discount_value)}
+                                : formatCurrency(p.discount_value, currency)}
                             </p>
                           )}
                         </td>
@@ -348,6 +389,9 @@ export default function ProductsPage() {
                                 onChange={(e) => handleImageUpload(p.id, e.target.files?.[0])}
                               />
                             </label>
+                            <button onClick={() => setImageProduct(p)} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer" title="Manage images" aria-label={`Manage images for ${p.name}`}>
+                              <Images className="h-4 w-4" />
+                            </button>
                             <button
                               onClick={() => openEditProduct(p)}
                               className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
@@ -371,6 +415,7 @@ export default function ProductsPage() {
               </table>
             </div>
           )}
+          {pagination && <PaginationControls currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} perPage={pagination.per_page} onPageChange={setPage} />}
         </Card>
       </div>
 
@@ -475,7 +520,7 @@ export default function ProductsPage() {
                 size="sm"
                 variant="secondary"
                 onClick={() =>
-                  setVariants([...variants, { name: '', sku: '', price: form.base_price, stock: '0' }])
+                  setVariants([...variants, { name: '', sku: '', price: form.base_price, stock: '0', is_active: true }])
                 }
               >
                 + Add Variant
@@ -530,6 +575,11 @@ export default function ProductsPage() {
                   }}
                   className="col-span-2 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs disabled:bg-slate-100"
                 />
+                <label className="col-span-7 flex items-center gap-2 text-xs text-slate-600">
+                  <input type="checkbox" checked={v.is_active} onChange={(e) => { const next = [...variants]; next[idx].is_active = e.target.checked; setVariants(next); }} />
+                  Available in storefront
+                </label>
+                {!v.id && variants.length > 1 && <button type="button" onClick={() => setVariants(variants.filter((_, variantIndex) => variantIndex !== idx))} className="col-span-5 text-right text-xs text-rose-600 hover:underline">Remove new variant</button>}
               </div>
             ))}
             {editing && (
@@ -549,6 +599,22 @@ export default function ProductsPage() {
           </div>
         </form>
       </Modal>
+
+      <Modal open={Boolean(imageProduct)} onClose={() => setImageProduct(null)} title={`Product images${imageProduct ? ` · ${imageProduct.name}` : ''}`} description="Upload and remove storefront photos." maxWidth="max-w-2xl">
+        {imageProduct && <div className="space-y-4">
+          {imageProduct.images.length === 0 ? <EmptyState title="No product images" description="Upload an image from the product list to add a storefront photo." /> : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {imageProduct.images.map((image) => <div key={image.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <img src={image.url} alt={image.alt_text || imageProduct.name} className="aspect-square w-full object-cover" />
+                <div className="flex items-center justify-between p-2"><span className="truncate text-[11px] text-slate-500">{image.is_primary ? 'Primary image' : image.alt_text || 'Product image'}</span><button onClick={() => setImageDeleteTarget({ productId: imageProduct.id, imageId: image.id, name: image.alt_text || imageProduct.name })} className="rounded p-1 text-rose-500 hover:bg-rose-50" aria-label="Remove image"><Trash2 className="h-3.5 w-3.5" /></button></div>
+              </div>)}
+            </div>
+          )}
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"><Upload className="h-3.5 w-3.5" /> Upload image<input type="file" accept="image/*" className="hidden" onChange={(event) => { void handleImageUpload(imageProduct.id, event.target.files?.[0]); event.currentTarget.value = ''; }} /></label>
+        </div>}
+      </Modal>
+
+      <ConfirmDialog open={Boolean(imageDeleteTarget)} onClose={() => setImageDeleteTarget(null)} onConfirm={() => void handleImageDelete()} loading={saving} title="Remove product image" message={`Remove the image “${imageDeleteTarget?.name}” from this product?`} confirmLabel="Remove image" />
 
       {/* Category Modal */}
       <Modal open={catModalOpen} onClose={() => setCatModalOpen(false)} title="New Category">

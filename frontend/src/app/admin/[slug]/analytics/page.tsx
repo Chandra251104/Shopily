@@ -10,6 +10,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { ChartPoint, SalesChart } from '@/components/ui/SalesChart';
 import { ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
+import { PaginationControls } from '@/components/ui/PaginationControls';
+import { useStoreCurrency } from '@/lib/auth-context';
 
 interface OverviewResponse {
   total_revenue: number;
@@ -28,11 +30,22 @@ interface TopProductRow {
   revenue: number;
 }
 
+interface CustomerReport {
+  total_customers: number;
+  new_customers_in_range: number;
+  repeat_customers: number;
+  top_customers: { id: number; name: string; email: string; total_orders: number; total_spent: number; last_order_at: string | null }[];
+}
+
 export default function AnalyticsPage() {
   const { slug } = useParams<{ slug: string }>();
+  const currency = useStoreCurrency(slug);
 
-  const today = new Date().toISOString().slice(0, 10);
-  const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  const todayDate = new Date();
+  const startDate = new Date(todayDate);
+  startDate.setDate(startDate.getDate() - 30);
+  const today = todayDate.toISOString().slice(0, 10);
+  const thirtyDaysAgo = startDate.toISOString().slice(0, 10);
 
   const [from, setFrom] = useState(thirtyDaysAgo);
   const [to, setTo] = useState(today);
@@ -40,30 +53,36 @@ export default function AnalyticsPage() {
   const [chart, setChart] = useState<ChartPoint[]>([]);
   const [topProducts, setTopProducts] = useState<TopProductRow[]>([]);
   const [transactions, setTransactions] = useState<Payment[]>([]);
+  const [customerReport, setCustomerReport] = useState<CustomerReport | null>(null);
+  const [interval, setInterval] = useState<'day' | 'month'>('day');
+  const [txPage, setTxPage] = useState(1);
+  const [txPagination, setTxPagination] = useState<Pick<Paginated<Payment>, 'current_page' | 'last_page' | 'per_page' | 'total'> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     const qs = `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
     try {
-      const [ov, ch, tp, tx] = await Promise.all([
+      const [ov, ch, tp, tx, cr] = await Promise.all([
         apiFetch<OverviewResponse>(`/stores/${slug}/analytics/overview?${qs}`),
-        apiFetch<ChartPoint[]>(`/stores/${slug}/analytics/sales-chart?${qs}`),
+        apiFetch<ChartPoint[]>(`/stores/${slug}/analytics/sales-chart?${qs}&interval=${interval}`),
         apiFetch<TopProductRow[]>(`/stores/${slug}/analytics/top-products?${qs}`),
-        apiFetch<Paginated<Payment>>(`/stores/${slug}/analytics/transactions?${qs}`),
+        apiFetch<Paginated<Payment>>(`/stores/${slug}/analytics/transactions?${qs}&page=${txPage}`),
+        apiFetch<CustomerReport>(`/stores/${slug}/analytics/customers?${qs}`),
       ]);
+      setError(null);
       setOverview(ov);
       setChart(ch);
       setTopProducts(tp);
       setTransactions(tx.data);
+      setTxPagination({ current_page: tx.current_page, last_page: tx.last_page, per_page: tx.per_page, total: tx.total });
+      setCustomerReport(cr);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load analytics.');
     } finally {
       setLoading(false);
     }
-  }, [slug, from, to]);
+  }, [slug, from, to, interval, txPage]);
 
   useEffect(() => {
     load();
@@ -77,18 +96,19 @@ export default function AnalyticsPage() {
             <h2 className="text-lg font-semibold text-slate-900">Analytics & Reports</h2>
             <p className="text-xs text-slate-500">Store-isolated revenue, units sold, and Midtrans transaction ledger.</p>
           </div>
-          <div className="flex items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <select value={interval} onChange={(event) => setInterval(event.target.value as 'day' | 'month')} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"><option value="day">Daily</option><option value="month">Monthly</option></select>
             <input
               type="date"
               value={from}
-              onChange={(e) => setFrom(e.target.value)}
+                onChange={(e) => { setFrom(e.target.value); setTxPage(1); }}
               className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
             />
             <span className="text-slate-400">to</span>
             <input
               type="date"
               value={to}
-              onChange={(e) => setTo(e.target.value)}
+                onChange={(e) => { setTo(e.target.value); setTxPage(1); }}
               className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
             />
           </div>
@@ -104,7 +124,7 @@ export default function AnalyticsPage() {
               <Card className="p-5">
                 <p className="text-xs text-slate-500">Total Revenue</p>
                 <p className="text-2xl font-semibold text-slate-900 mt-1 tabular-nums">
-                  {formatCurrency(overview.total_revenue)}
+                  {formatCurrency(overview.total_revenue, currency)}
                 </p>
               </Card>
               <Card className="p-5">
@@ -123,16 +143,16 @@ export default function AnalyticsPage() {
               <Card className="p-5">
                 <p className="text-xs text-slate-500">Average Order Value</p>
                 <p className="text-2xl font-semibold text-slate-900 mt-1 tabular-nums">
-                  {formatCurrency(overview.average_order_value)}
+                  {formatCurrency(overview.average_order_value, currency)}
                 </p>
               </Card>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <Card className="lg:col-span-2">
-                <CardHeader title="Sales Revenue Trend" description="Daily paid revenue" />
+                <CardHeader title="Sales Revenue Trend" description={`${interval === 'day' ? 'Daily' : 'Monthly'} paid revenue`} />
                 <div className="p-5">
-                  <SalesChart data={chart} />
+                  <SalesChart data={chart} currency={currency} />
                 </div>
               </Card>
 
@@ -148,10 +168,29 @@ export default function AnalyticsPage() {
                           <p className="font-medium text-slate-900">{tp.product_name}</p>
                           <p className="font-mono text-slate-400">{tp.sku} • {tp.units_sold} sold</p>
                         </div>
-                        <span className="font-semibold tabular-nums">{formatCurrency(tp.revenue)}</span>
+                        <span className="font-semibold tabular-nums">{formatCurrency(tp.revenue, currency)}</span>
                       </div>
                     ))
                   )}
+                </div>
+              </Card>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              <Card className="p-5">
+                <p className="text-xs text-slate-500">Customer base</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums">{customerReport?.total_customers ?? 0}</p>
+                <p className="mt-1 text-xs text-slate-400">{customerReport?.new_customers_in_range ?? 0} new in selected period</p>
+              </Card>
+              <Card className="p-5">
+                <p className="text-xs text-slate-500">Repeat customers</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums">{customerReport?.repeat_customers ?? 0}</p>
+                <p className="mt-1 text-xs text-slate-400">Customers with more than one paid order</p>
+              </Card>
+              <Card>
+                <CardHeader title="Top Customers" description="Ranked by lifetime spend" />
+                <div className="divide-y divide-slate-100">
+                  {customerReport?.top_customers.length ? customerReport.top_customers.slice(0, 5).map((customer) => <div key={customer.id} className="flex items-center justify-between gap-3 px-4 py-3 text-xs"><div className="min-w-0"><p className="truncate font-medium text-slate-800">{customer.name}</p><p className="truncate text-slate-400">{customer.total_orders} orders</p></div><span className="shrink-0 font-semibold tabular-nums">{formatCurrency(customer.total_spent, currency)}</span></div>) : <p className="p-5 text-xs text-slate-400">No customer sales in this period.</p>}
                 </div>
               </Card>
             </div>
@@ -176,7 +215,7 @@ export default function AnalyticsPage() {
                         <td className="px-5 py-3 font-mono text-xs">{tx.midtrans_order_id}</td>
                         <td className="px-5 py-3 font-mono text-xs">{tx.order?.order_number}</td>
                         <td className="px-5 py-3 text-xs capitalize">{tx.payment_type || '-'}</td>
-                        <td className="px-5 py-3 font-medium tabular-nums">{formatCurrency(tx.gross_amount)}</td>
+                        <td className="px-5 py-3 font-medium tabular-nums">{formatCurrency(tx.gross_amount, currency)}</td>
                         <td className="px-5 py-3">
                           <Badge status={tx.transaction_status}>{tx.transaction_status}</Badge>
                         </td>
@@ -186,6 +225,7 @@ export default function AnalyticsPage() {
                   </tbody>
                 </table>
               </div>
+              {txPagination && <PaginationControls currentPage={txPagination.current_page} lastPage={txPagination.last_page} total={txPagination.total} perPage={txPagination.per_page} onPageChange={setTxPage} />}
             </Card>
           </>
         )}

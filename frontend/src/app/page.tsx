@@ -1,25 +1,33 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Store as StoreIcon, ArrowRight, ShieldCheck, Layers, CreditCard, BarChart3 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { StoreSummary } from '@/lib/types';
 import { useAuth } from '@/lib/auth-context';
 import { Badge } from '@/components/ui/Badge';
-import { LoadingSkeleton } from '@/components/ui/States';
+import { EmptyState, ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
 
 export default function HomePage() {
   const { user } = useAuth();
   const [stores, setStores] = useState<StoreSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    apiFetch<StoreSummary[]>('/storefront')
-      .then(setStores)
-      .catch(() => setStores([]))
-      .finally(() => setLoading(false));
+  const loadStores = useCallback(async () => {
+    try {
+      const result = await apiFetch<StoreSummary[]>('/storefront');
+      setStores(result);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load active storefronts.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => { void loadStores(); }, [loadStores]);
 
   const firstStoreSlug = user?.store_memberships?.[0]?.store?.slug;
 
@@ -153,11 +161,12 @@ export default function HomePage() {
             </div>
           </div>
 
+          {error && <ErrorBanner message={error} onRetry={() => void loadStores()} />}
           {loading ? (
             <LoadingSkeleton rows={3} />
-          ) : stores.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-              No active stores found yet. Create the first store!
+          ) : error ? null : stores.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200">
+              <EmptyState title="No active storefronts yet" description="This directory will show stores as soon as merchants launch them." />
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

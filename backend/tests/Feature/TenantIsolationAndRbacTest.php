@@ -102,5 +102,15 @@ class TenantIsolationAndRbacTest extends TestCase
         $this->withToken($staffToken)->getJson("/api/v1/stores/{$store['slug']}/analytics/overview")->assertForbidden();
         $this->withToken($staffToken)->getJson("/api/v1/stores/{$store['slug']}/staff")->assertForbidden();
         $this->withToken($staffToken)->putJson("/api/v1/stores/{$store['slug']}", ['name' => 'Renamed'])->assertForbidden();
+
+        // Dashboard summary keeps its shape but only returns metrics granted to this staff role.
+        $this->withToken($staffToken)->getJson("/api/v1/stores/{$store['slug']}/dashboard")
+            ->assertOk()
+            ->assertJsonPath('data.kpis.active_products', 1)
+            ->assertJsonPath('data.kpis.revenue', 0)
+            ->assertJsonPath('data.kpis.pending_orders', 0)
+            ->assertJsonPath('data.kpis.total_customers', 0)
+            ->assertJsonCount(0, 'data.low_stock_variants')
+            ->assertJsonCount(0, 'data.recent_orders');
     }
 }
