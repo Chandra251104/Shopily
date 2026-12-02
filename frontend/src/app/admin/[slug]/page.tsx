@@ -1,0 +1,195 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { AlertTriangle, ArrowRight, Package, ShoppingBag, Users, DollarSign } from 'lucide-react';
+import { AdminShell } from '@/components/layout/AdminShell';
+import { apiFetch } from '@/lib/api';
+import { formatCurrency, formatDateTime } from '@/lib/format';
+import { Order, ProductVariant } from '@/lib/types';
+import { Badge } from '@/components/ui/Badge';
+import { Card, CardHeader } from '@/components/ui/Card';
+import { EmptyState, ErrorBanner, LoadingSkeleton } from '@/components/ui/States';
+
+interface StoreDashboardData {
+  kpis: {
+    revenue: number;
+    total_orders: number;
+    pending_orders: number;
+    active_products: number;
+    total_customers: number;
+    low_stock_count: number;
+  };
+  low_stock_variants: ProductVariant[];
+  recent_orders: Order[];
+}
+
+export default function StoreDashboardPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const [data, setData] = useState<StoreDashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch<StoreDashboardData>(`/stores/${slug}/dashboard`);
+      setData(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load dashboard.');
+    } finally {
+      setLoading(false);
+    }
+  }, [slug]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  return (
+    <AdminShell storeSlug={slug}>
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">Store Overview</h2>
+            <p className="text-xs text-slate-500">Live performance, stock alerts, and incoming orders.</p>
+          </div>
+          <Link
+            href={`/admin/${slug}/products`}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg px-3 py-2 hover:bg-slate-50 w-fit"
+          >
+            Manage Catalog <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        {error && <ErrorBanner message={error} onRetry={load} />}
+
+        {loading || !data ? (
+          <LoadingSkeleton rows={4} />
+        ) : (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card className="p-5">
+                <div className="flex items-center justify-between text-slate-500 text-xs">
+                  <span>Paid Revenue</span>
+                  <DollarSign className="h-4 w-4 text-emerald-600" />
+                </div>
+                <p className="text-2xl font-semibold text-slate-900 mt-2 tabular-nums">
+                  {formatCurrency(data.kpis.revenue)}
+                </p>
+                <p className="text-xs text-slate-400 mt-1">{data.kpis.total_orders} total orders</p>
+              </Card>
+              <Card className="p-5">
+                <div className="flex items-center justify-between text-slate-500 text-xs">
+                  <span>Pending Orders</span>
+                  <ShoppingBag className="h-4 w-4 text-amber-600" />
+                </div>
+                <p className="text-2xl font-semibold text-slate-900 mt-2 tabular-nums">
+                  {data.kpis.pending_orders}
+                </p>
+                <p className="text-xs text-slate-400 mt-1">Awaiting payment or shipment</p>
+              </Card>
+              <Card className="p-5">
+                <div className="flex items-center justify-between text-slate-500 text-xs">
+                  <span>Active Products</span>
+                  <Package className="h-4 w-4 text-indigo-600" />
+                </div>
+                <p className="text-2xl font-semibold text-slate-900 mt-2 tabular-nums">
+                  {data.kpis.active_products}
+                </p>
+                <p className="text-xs text-slate-400 mt-1">
+                  {data.kpis.low_stock_count} low-stock alerts
+                </p>
+              </Card>
+              <Card className="p-5">
+                <div className="flex items-center justify-between text-slate-500 text-xs">
+                  <span>Customers</span>
+                  <Users className="h-4 w-4 text-slate-600" />
+                </div>
+                <p className="text-2xl font-semibold text-slate-900 mt-2 tabular-nums">
+                  {data.kpis.total_customers}
+                </p>
+                <p className="text-xs text-slate-400 mt-1">Store-scoped customer profiles</p>
+              </Card>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <Card className="lg:col-span-2">
+                <CardHeader
+                  title="Recent Orders"
+                  action={
+                    <Link href={`/admin/${slug}/orders`} className="text-xs font-medium text-indigo-600 hover:underline">
+                      View all
+                    </Link>
+                  }
+                />
+                {data.recent_orders.length === 0 ? (
+                  <EmptyState title="No orders yet" description="Orders placed on your storefront will appear here." />
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-100">
+                        <tr>
+                          <th className="px-5 py-3">Order</th>
+                          <th className="px-5 py-3">Customer</th>
+                          <th className="px-5 py-3">Total</th>
+                          <th className="px-5 py-3">Status</th>
+                          <th className="px-5 py-3">Date</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {data.recent_orders.map((o) => (
+                          <tr key={o.id}>
+                            <td className="px-5 py-3 font-mono text-xs font-medium">{o.order_number}</td>
+                            <td className="px-5 py-3 text-xs">{o.customer?.name}</td>
+                            <td className="px-5 py-3 font-medium tabular-nums">{formatCurrency(o.grand_total)}</td>
+                            <td className="px-5 py-3">
+                              <Badge status={o.status}>{o.status.replace('_', ' ')}</Badge>
+                            </td>
+                            <td className="px-5 py-3 text-xs text-slate-400">{formatDateTime(o.created_at)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Card>
+
+              <Card>
+                <CardHeader
+                  title="Low Stock Alerts"
+                  action={
+                    <Link href={`/admin/${slug}/inventory`} className="text-xs font-medium text-indigo-600 hover:underline">
+                      Restock
+                    </Link>
+                  }
+                />
+                {data.low_stock_variants.length === 0 ? (
+                  <EmptyState title="Stock levels healthy" description="No SKUs are below their threshold." />
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {data.low_stock_variants.map((v) => (
+                      <div key={v.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-slate-900 truncate">
+                            {v.product?.name} — {v.name}
+                          </p>
+                          <p className="text-[11px] font-mono text-slate-400">{v.sku}</p>
+                        </div>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-700 px-2.5 py-0.5 text-xs font-semibold tabular-nums shrink-0">
+                          <AlertTriangle className="h-3 w-3" /> {v.stock}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            </div>
+          </>
+        )}
+      </div>
+    </AdminShell>
+  );
+}
