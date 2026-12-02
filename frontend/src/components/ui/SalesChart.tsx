@@ -36,12 +36,12 @@ export function SalesChart({
               key={point.period}
               className="flex-1 min-w-10 flex flex-col items-center justify-end h-full group relative"
             >
-              <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-1 z-10 whitespace-nowrap rounded-lg bg-slate-900 text-white text-[11px] px-2 py-1 shadow-md pointer-events-none">
+              <div className="pointer-events-none absolute -top-1 z-10 whitespace-nowrap rounded-lg border-[3px] border-[#111111] bg-white px-2 py-1 text-[11px] text-[#111111] opacity-0 shadow-[3px_3px_0_#111111] transition-opacity group-hover:opacity-100">
                 {point.period}: {formatCurrency(point.revenue, currency)} ({point.orders} orders)
               </div>
               <div
                 style={{ height: `${pct}%` }}
-                className="w-full max-w-10 rounded-t-md bg-slate-900/85 group-hover:bg-indigo-600 transition-colors"
+                className="w-full max-w-10 rounded-t-md border-[3px] border-[#111111] bg-[var(--neo-purple)] transition-colors group-hover:bg-[var(--neo-blue)]"
               />
               <span className="text-[10px] text-slate-500 mt-1.5 truncate max-w-full font-mono">
                 {point.period.slice(5)}

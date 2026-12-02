@@ -1,13 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7f8f5;
-  --foreground: #17324d;
-  --ink: #17324d;
-  --sea: #256d85;
-  --saffron: #e7b44a;
-  --paper: #f7f8f5;
-  --stone: #66727b;
+  --neo-lime: #c8e64a;
+  --neo-purple: #a66bff;
+  --neo-pink: #ff8ad8;
+  --neo-blue: #6bb8ff;
+  --neo-yellow: #ffd23f;
+  --neo-ink: #111111;
+  --neo-white: #ffffff;
+  --neo-muted: #454545;
+  --neo-radius: 12px;
+  --neo-border: 3px solid var(--neo-ink);
+  --neo-shadow: 4px 4px 0 var(--neo-ink);
+  --background: var(--neo-lime);
+  --foreground: var(--neo-ink);
 }
 
 @theme inline {
@@ -17,19 +23,106 @@
   --font-mono: var(--font-geist-mono);
 }
 
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
 }
 
-h1, h2, h3, h4 {
-  font-family: var(--font-plus-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+h1,
+h2,
+h3,
+h4 {
+  color: var(--neo-ink);
+  font-family: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
 }
 
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 3px solid var(--sea);
+  outline: 3px solid var(--neo-ink);
   outline-offset: 3px;
+  box-shadow: 0 0 0 2px var(--neo-white);
+}
+
+button {
+  min-height: 44px;
+  min-width: 44px;
+  border: var(--neo-border);
+  border-radius: var(--neo-radius);
+  color: var(--neo-ink);
+  cursor: pointer;
+  box-shadow: var(--neo-shadow);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+button:hover:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--neo-ink);
+}
+
+button:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  max-width: 100%;
+  min-height: 44px;
+  border: var(--neo-border);
+  border-radius: var(--neo-radius);
+  background: var(--neo-white);
+  color: var(--neo-ink);
+  box-shadow: 3px 3px 0 var(--neo-ink);
+}
+
+:where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--neo-purple);
+}
+
+::placeholder {
+  color: #555555;
+  opacity: 1;
+}
+
+progress,
+[role="progressbar"] {
+  min-height: 14px;
+  border: var(--neo-border);
+  border-radius: 999px;
+  background: var(--neo-white);
+  color: var(--neo-purple);
+}
+
+progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: var(--neo-white);
+}
+
+progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--neo-purple);
+}
+
+progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--neo-purple);
 }
 
 .shopily-home {
@@ -80,16 +173,66 @@ h1, h2, h3, h4 {
     line-height: 1.25rem;
   }
 
-  button {
-    min-height: 44px;
-  }
-
-  button[aria-label], button[title] {
+  button[aria-label],
+  button[title] {
     min-width: 44px;
   }
 
-  input, select, textarea {
+  input,
+  select,
+  textarea {
     min-height: 44px;
     font-size: 16px !important;
+  }
+
+  table {
+    display: block;
+    width: 100%;
+  }
+
+  table thead {
+    display: none;
+  }
+
+  table tbody {
+    display: grid;
+    gap: 12px;
+  }
+
+  table tbody tr {
+    display: grid;
+    min-width: 0;
+    padding: 8px 12px;
+    overflow: hidden;
+    border: var(--neo-border);
+    border-radius: var(--neo-radius);
+    background: var(--neo-white);
+    box-shadow: var(--neo-shadow);
+  }
+
+  table tbody td {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid #777777;
+  }
+
+  table tbody td:last-child {
+    border-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

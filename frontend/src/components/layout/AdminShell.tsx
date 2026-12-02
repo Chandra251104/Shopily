@@ -75,6 +75,20 @@ export function AdminShell({
     { href: '/pricing', label: 'Paket Langganan', icon: CreditCard, show: membership?.role === 'owner' },
   ].filter((item) => item.show);
 
+  const dashboardItem = navItems.find((item) => item.href === `/admin/${storeSlug}`)!;
+  const secondMobileItem = navItems.find((item) => item.href.endsWith('/orders'))
+    || navItems.find((item) => item.href.endsWith('/categories'))
+    || navItems.find((item) => item.href.endsWith('/inventory'));
+  const primaryMobileItem = navItems.find((item) => item.href.endsWith('/products')) || {
+    href: `/store/${storeSlug}`,
+    label: 'Etalase',
+    icon: StoreIcon,
+    show: true,
+  };
+  const fourthMobileItem = navItems.find((item) => item.href.endsWith('/analytics'))
+    || navItems.find((item) => item.href.endsWith('/customers'))
+    || navItems.find((item) => item.href.endsWith('/settings'));
+
   const handleLogout = async () => {
     await logout();
     router.push('/login');
@@ -86,34 +100,34 @@ export function AdminShell({
   }
 
   return (
-    <div className="min-h-screen flex bg-slate-50">
+    <div className="min-h-screen flex bg-[var(--neo-lime)]">
       {/* Mobile backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-[#111111]/55 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 border-r-[3px] border-[#111111] bg-white shadow-[4px_0_0_#111111] flex flex-col transition-transform lg:static lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="h-16 px-4 flex items-center justify-between border-b border-slate-100">
+        <div className="h-16 px-4 flex items-center justify-between border-b-[3px] border-[#111111]">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-[#17324d] text-white flex items-center justify-center font-bold text-sm">
+            <div className="h-9 w-9 rounded-xl border-[3px] border-[#111111] bg-[var(--neo-purple)] text-[#111111] flex items-center justify-center font-bold text-sm shadow-[3px_3px_0_#111111]">
               S
             </div>
             <div>
-              <span className="font-semibold text-slate-900 text-sm block leading-none">Shopily</span>
-              <span className="text-[11px] text-slate-500">Panel toko</span>
+              <span className="font-bold uppercase text-[#111111] text-sm block leading-none">Shopily</span>
+              <span className="text-sm font-semibold text-[#222222]">Panel toko</span>
             </div>
           </Link>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border-[3px] border-[#111111] bg-white text-[#111111] shadow-[3px_3px_0_#111111] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_#111111]"
             aria-label="Tutup menu"
           >
             <X className="h-5 w-5" />
@@ -121,13 +135,13 @@ export function AdminShell({
         </div>
 
         {/* Store switcher */}
-        <div className="p-3 border-b border-slate-100">
+        <div className="p-3 border-b-[3px] border-[#111111]">
           <div className="relative">
             <select
               aria-label="Pilih toko"
               value={storeSlug}
               onChange={(e) => router.push(`/admin/${e.target.value}`)}
-              className="min-h-11 w-full appearance-none rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-8 py-2 text-sm font-medium text-slate-800 focus:ring-2 focus:ring-slate-900/10"
+              className="min-h-11 w-full appearance-none rounded-xl border-[3px] border-[#111111] bg-white pl-8 pr-8 py-2 text-sm font-bold text-[#111111] shadow-[3px_3px_0_#111111]"
             >
               {(user?.store_memberships || []).map((m) => (
                 <option key={m.store_id} value={m.store.slug}>
@@ -136,12 +150,12 @@ export function AdminShell({
               ))}
               {!membership && <option value={storeSlug}>{storeName}</option>}
             </select>
-            <StoreIcon className="h-3.5 w-3.5 text-slate-500 absolute left-2.5 top-2.5 pointer-events-none" />
-            <ChevronDown className="h-3.5 w-3.5 text-slate-400 absolute right-2.5 top-2.5 pointer-events-none" />
+            <StoreIcon className="h-3.5 w-3.5 text-[#111111] absolute left-2.5 top-2.5 pointer-events-none" />
+            <ChevronDown className="h-3.5 w-3.5 text-[#111111] absolute right-2.5 top-2.5 pointer-events-none" />
           </div>
           {membership?.store?.status && (
             <div className="mt-2 flex items-center justify-between px-1">
-              <span className="text-[11px] text-slate-500 capitalize">Peran: {membership.role === 'owner' ? 'pemilik' : 'staf'}</span>
+              <span className="text-[11px] text-[#333333] capitalize">Peran: {membership.role === 'owner' ? 'pemilik' : 'staf'}</span>
               <Badge status={membership.store.status}>{membership.store.status}</Badge>
             </div>
           )}
@@ -156,10 +170,10 @@ export function AdminShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setSidebarOpen(false)}
-                className={`flex min-h-11 items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+              className={`flex min-h-12 items-center gap-3 rounded-xl px-3 py-2 text-base font-bold transition-colors ${
                   active
-                    ? 'bg-[#17324d] text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'border-[3px] border-[#111111] bg-[var(--neo-purple)] text-[#111111] shadow-[3px_3px_0_#111111]'
+                    : 'border-[3px] border-transparent text-[#222222] hover:border-[#111111] hover:bg-[var(--neo-lime)]'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -169,11 +183,11 @@ export function AdminShell({
           })}
         </nav>
 
-        <div className="p-3 border-t border-slate-100 space-y-1">
+        <div className="p-3 border-t-[3px] border-[#111111] space-y-1">
           <Link
             href={`/store/${storeSlug}`}
             target="_blank"
-            className="flex min-h-11 items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100"
+            className="flex min-h-12 items-center justify-between rounded-xl border-[3px] border-[#111111] bg-white px-3 py-2 text-base font-bold text-[#111111] shadow-[3px_3px_0_#111111]"
           >
             <span>Lihat etalase</span>
             <ExternalLink className="h-3.5 w-3.5" />
@@ -181,7 +195,7 @@ export function AdminShell({
           {user?.is_platform_admin && (
             <Link
               href="/platform"
-              className="flex min-h-11 items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-indigo-600 hover:bg-indigo-50"
+              className="flex min-h-12 items-center justify-between rounded-xl border-[3px] border-[#111111] bg-[var(--neo-blue)] px-3 py-2 text-base font-bold text-[#111111] shadow-[3px_3px_0_#111111]"
             >
               <span>Admin platform</span>
               <ShieldCheck className="h-3.5 w-3.5" />
@@ -189,7 +203,7 @@ export function AdminShell({
           )}
           <button
             onClick={handleLogout}
-            className="w-full flex min-h-11 items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
+            className="w-full flex min-h-12 items-center gap-2 rounded-xl border-[3px] border-[#111111] bg-[var(--neo-pink)] px-3 py-2 text-base font-bold text-[#111111] shadow-[3px_3px_0_#111111]"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Keluar</span>
@@ -199,29 +213,29 @@ export function AdminShell({
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b-[3px] border-[#111111] bg-[var(--neo-lime)] px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
+              className="hidden"
               aria-label="Buka menu"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div>
-              <h1 className="text-sm font-semibold text-slate-900">{storeName}</h1>
-              <p className="text-xs text-slate-500 font-mono">/store/{storeSlug}</p>
+              <h1 className="text-sm font-bold text-[#111111]">{storeName}</h1>
+              <p className="text-xs text-[#333333] font-mono">/store/{storeSlug}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <span className="hidden sm:inline text-xs text-slate-500">{user?.email}</span>
-            <div className="h-8 w-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-semibold">
+            <span className="hidden sm:inline text-xs text-[#222222]">{user?.email}</span>
+            <div className="h-9 w-9 rounded-full border-[3px] border-[#111111] bg-white text-[#111111] flex items-center justify-center text-xs font-bold shadow-[2px_2px_0_#111111]">
               {user?.name?.charAt(0)?.toUpperCase() || 'U'}
             </div>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+        <main className="mx-auto w-full max-w-7xl flex-1 min-w-0 p-4 pb-28 sm:p-6 sm:pb-28 lg:pb-6">
           {loading ? (
             <LoadingSkeleton rows={5} />
           ) : !membership || membership.status !== 'active' ? (
@@ -239,6 +253,33 @@ export function AdminShell({
           ) : children}
         </main>
       </div>
+
+      <nav aria-label="Navigasi toko" className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 items-end rounded-2xl border-[3px] border-[#111111] bg-white px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-2 shadow-[4px_4px_0_#111111] lg:hidden">
+        <Link href={dashboardItem.href} aria-label={dashboardItem.label} className="flex min-w-0 min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-base font-bold text-[#111111]">
+          <dashboardItem.icon className="h-4 w-4" aria-hidden="true" />
+          <span className="max-w-full truncate">{dashboardItem.label}</span>
+        </Link>
+        {secondMobileItem ? (
+          <Link href={secondMobileItem.href} aria-label={secondMobileItem.label} className="flex min-w-0 min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-base font-bold text-[#111111]">
+            <secondMobileItem.icon className="h-4 w-4" aria-hidden="true" />
+            <span className="max-w-full truncate">{secondMobileItem.label}</span>
+          </Link>
+        ) : <span />}
+        <Link href={primaryMobileItem.href} aria-label={primaryMobileItem.label} className="-mt-8 flex min-w-0 min-h-[68px] flex-col items-center justify-center gap-1 rounded-xl border-[3px] border-[#111111] bg-[var(--neo-purple)] px-1 text-base font-bold text-[#111111] shadow-[4px_4px_0_#111111]">
+          <primaryMobileItem.icon className="h-4 w-4" aria-hidden="true" />
+          <span className="max-w-full truncate">{primaryMobileItem.label}</span>
+        </Link>
+        {fourthMobileItem ? (
+          <Link href={fourthMobileItem.href} aria-label={fourthMobileItem.label} className="flex min-w-0 min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-base font-bold text-[#111111]">
+            <fourthMobileItem.icon className="h-4 w-4" aria-hidden="true" />
+            <span className="max-w-full truncate">{fourthMobileItem.label}</span>
+          </Link>
+        ) : <span />}
+        <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Menu lainnya" className="flex min-w-0 min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg border-0 bg-transparent px-0.5 text-base font-bold text-[#111111] shadow-none">
+          <Menu className="h-4 w-4" aria-hidden="true" />
+          <span>Menu</span>
+        </button>
+      </nav>
     </div>
   );
 }

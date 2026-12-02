@@ -20,12 +20,12 @@ export function PaginationControls({
   const last = Math.min(currentPage * perPage, total);
 
   return (
-    <nav aria-label="Pagination" className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-xs text-slate-500">Showing <span className="font-medium text-slate-700">{first}–{last}</span> of <span className="font-medium text-slate-700">{total}</span></p>
+    <nav aria-label="Pagination" className="flex flex-col gap-3 border-t-[3px] border-[#111111] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-xs text-[#333333]">Showing <span className="font-bold text-[#111111]">{first}–{last}</span> of <span className="font-bold text-[#111111]">{total}</span></p>
       <div className="flex items-center gap-2">
-        <button type="button" disabled={currentPage <= 1} onClick={() => onPageChange(currentPage - 1)} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-3.5 w-3.5" /> Previous</button>
-        <span className="min-w-16 text-center text-xs text-slate-500">Page {currentPage} / {lastPage}</span>
-        <button type="button" disabled={currentPage >= lastPage} onClick={() => onPageChange(currentPage + 1)} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Next <ChevronRight className="h-3.5 w-3.5" /></button>
+        <button type="button" disabled={currentPage <= 1} onClick={() => onPageChange(currentPage - 1)} className="inline-flex min-h-11 items-center gap-1 rounded-xl border-[3px] border-[#111111] bg-white px-3 text-xs font-bold text-[#111111] shadow-[3px_3px_0_#111111] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_#111111] active:translate-x-1 active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50"><ChevronLeft className="h-3.5 w-3.5" /> Previous</button>
+        <span className="min-w-16 text-center text-xs font-semibold text-[#111111]">Page {currentPage} / {lastPage}</span>
+        <button type="button" disabled={currentPage >= lastPage} onClick={() => onPageChange(currentPage + 1)} className="inline-flex min-h-11 items-center gap-1 rounded-xl border-[3px] border-[#111111] bg-white px-3 text-xs font-bold text-[#111111] shadow-[3px_3px_0_#111111] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_#111111] active:translate-x-1 active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50">Next <ChevronRight className="h-3.5 w-3.5" /></button>
       </div>
     </nav>
   );

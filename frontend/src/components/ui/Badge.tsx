@@ -3,11 +3,11 @@ import React from 'react';
 type Tone = 'emerald' | 'amber' | 'rose' | 'indigo' | 'slate';
 
 const toneClasses: Record<Tone, string> = {
-  emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-  amber: 'bg-amber-50 text-amber-700 ring-amber-600/20',
-  rose: 'bg-rose-50 text-rose-700 ring-rose-600/20',
-  indigo: 'bg-indigo-50 text-indigo-700 ring-indigo-600/20',
-  slate: 'bg-slate-100 text-slate-700 ring-slate-500/20',
+  emerald: 'bg-[var(--neo-lime)] text-[#111111]',
+  amber: 'bg-[var(--neo-yellow)] text-[#111111]',
+  rose: 'bg-[var(--neo-pink)] text-[#111111]',
+  indigo: 'bg-[var(--neo-blue)] text-[#111111]',
+  slate: 'bg-white text-[#111111]',
 };
 
 const statusToneMap: Record<string, Tone> = {
@@ -48,7 +48,7 @@ export function Badge({
 
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset capitalize ${toneClasses[resolvedTone]}`}
+      className={`inline-flex min-h-8 items-center rounded-lg border-[3px] border-[#111111] px-2.5 py-0.5 text-xs font-bold capitalize ${toneClasses[resolvedTone]}`}
     >
       {children}
     </span>

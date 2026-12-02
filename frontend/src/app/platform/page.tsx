@@ -228,37 +228,37 @@ export default function PlatformAdminPage() {
 
   return (
     <div className="min-h-screen flex bg-slate-50">
-      <aside className="w-60 bg-slate-900 text-slate-200 hidden md:flex flex-col">
-        <div className="h-16 px-5 flex items-center gap-2.5 border-b border-white/10">
-          <ShieldCheck className="h-5 w-5 text-indigo-400" />
+      <aside className="hidden w-60 border-r-[3px] border-[#111111] bg-white text-[#111111] md:flex md:flex-col">
+        <div className="h-16 px-5 flex items-center gap-2.5 border-b-[3px] border-[#111111]">
+          <ShieldCheck className="h-4 w-4 text-[#111111]" />
           <div>
-            <p className="text-sm font-semibold text-white leading-none">Shopily</p>
-            <p className="text-[11px] text-slate-400">Platform Super Admin</p>
+            <p className="text-base font-bold text-[#111111] leading-none">Shopily</p>
+            <p className="text-base font-semibold text-[#333333]">Platform Super Admin</p>
           </div>
         </div>
-        <nav className="flex-1 p-3 space-y-1">
+        <nav className="flex-1 space-y-1 p-3">
           {navTabs.map((item) => {
             const Icon = item.icon;
             return (
               <button
                 key={item.id}
                 onClick={() => { setTab(item.id); setPage(1); setSearch(''); }}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
+                className={`w-full flex min-h-12 items-center gap-3 rounded-xl border-[3px] px-3 py-2 text-base font-bold text-[#111111] cursor-pointer transition-colors ${
                   tab === item.id
-                    ? 'bg-white/10 text-white'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                    ? 'border-[#111111] bg-[var(--neo-purple)] text-[#111111] shadow-[3px_3px_0_#111111]'
+                    : 'border-transparent bg-transparent text-[#111111] hover:border-[#111111] hover:bg-[var(--neo-lime)]'
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-4 w-4 text-[#111111]" />
                 <span>{item.label}</span>
               </button>
             );
           })}
         </nav>
-        <div className="p-3 border-t border-white/10 space-y-1">
+        <div className="space-y-1 border-t-[3px] border-[#111111] p-3">
           <Link
             href="/admin"
-            className="block px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-white/5"
+            className="flex min-h-12 items-center rounded-xl border-[3px] border-transparent px-3 py-2 text-base font-bold text-[#111111] hover:border-[#111111] hover:bg-[var(--neo-lime)]"
           >
             Merchant Workspace
           </Link>
@@ -267,7 +267,7 @@ export default function PlatformAdminPage() {
               await logout();
               router.push('/login');
             }}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-rose-300 hover:bg-white/5 cursor-pointer"
+            className="w-full flex min-h-12 items-center gap-2 rounded-xl border-[3px] border-[#111111] bg-[var(--neo-pink)] px-3 py-2 text-base font-bold text-[#111111] shadow-[3px_3px_0_#111111] cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" /> Sign Out
           </button>
@@ -280,13 +280,13 @@ export default function PlatformAdminPage() {
             <h1 className="text-base font-semibold text-slate-900">Platform Administration</h1>
             <p className="text-xs text-slate-500">Global tenant governance & transaction monitor</p>
           </div>
-          <div className="flex md:hidden gap-1 overflow-x-auto">
+          <div className="fixed inset-x-3 bottom-3 z-40 flex gap-2 overflow-x-auto rounded-xl border-[3px] border-[#111111] bg-white p-2 shadow-[4px_4px_0_#111111] md:hidden">
             {navTabs.map((t) => (
               <button
                 key={t.id}
                 onClick={() => { setTab(t.id); setPage(1); setSearch(''); }}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium ${
-                  tab === t.id ? 'bg-slate-900 text-white' : 'text-slate-600'
+                className={`min-h-11 shrink-0 rounded-xl border-[3px] px-3 py-2 text-base font-bold text-[#111111] ${
+                  tab === t.id ? 'border-[#111111] bg-[var(--neo-purple)] text-[#111111] shadow-[3px_3px_0_#111111]' : 'border-transparent bg-transparent hover:border-[#111111] hover:bg-[var(--neo-lime)]'
                 }`}
               >
                 {t.label}
@@ -295,7 +295,7 @@ export default function PlatformAdminPage() {
           </div>
         </header>
 
-        <main className="p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+        <main className="mx-auto w-full max-w-7xl space-y-6 p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6">
           {error && <ErrorBanner message={error} onRetry={loadTabData} />}
           {['stores', 'users', 'transactions', 'activity'].includes(tab) && !loading && (
             <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={tab === 'stores' ? 'Search store name or slug' : tab === 'users' ? 'Search name or email' : tab === 'transactions' ? 'Search Midtrans reference' : 'Search action type'} className="w-full max-w-md rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" />
