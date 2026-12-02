@@ -1,37 +1,73 @@
-# Shopily — Multi-Tenant E-Commerce SaaS Platform
+# Shopily
 
-Shopily is a multi-tenant e-commerce SaaS platform inspired by Shopify. It enables multiple business owners to register and operate independent online stores—with isolated dashboards, products, categories, inventory, orders, customers, payments, and analytics—from a unified platform.
+Shopily adalah platform SaaS multi-tenant untuk membuat dan mengelola toko online. Setiap toko memiliki katalog, stok, pesanan, pelanggan, dan dashboard sendiri. Pembeli dapat berbelanja sebagai guest atau melalui akun, lalu membayar melalui integrasi Midtrans.
 
-## Project Status
+## Fitur
 
-- **Current Phase:** Phase 1 & Phase 2 (Environment Preparation & System Architecture)
-- **Target Stack:** Laravel (REST API + Sanctum), MySQL, Next.js (React, TypeScript, Tailwind CSS), Midtrans Sandbox
+- Registrasi dan login pengguna, pembuatan toko merchant, serta role pemilik dan staf dengan izin per fitur.
+- Isolasi data antar-toko untuk dashboard, produk, kategori, inventori, pelanggan, pesanan, dan analitik.
+- Storefront publik, katalog produk, keranjang, checkout guest/login, status pesanan, dan akses riwayat pesanan.
+- Pembayaran Midtrans Snap dan webhook bertanda tangan.
+- Admin platform untuk mengelola toko, pengguna, transaksi, dan pengaturan global.
+- Paket toko membatasi jumlah produk dan staf. Pembayaran langganan merchant belum terintegrasi.
 
-## Repository Structure
+## Stack
 
-```text
-./
-├── backend/          # Laravel REST API, multi-tenant isolation, RBAC, Midtrans integration
-├── frontend/         # Next.js App Router, Store Admin, Platform Admin, Storefront
-├── docs/             # Architecture, ERD, API specifications, setup guides
-│   ├── architecture/ # System architecture, ADRs, tech evaluation, multi-tenancy
-│   ├── api/          # REST API contracts & Postman collections
-│   ├── database/     # Database schema & ERD
-│   └── guides/       # Environment check & setup guides
-├── tests/            # Cross-service E2E and security verification tests
-│   ├── e2e/
-│   └── security/
-├── config/           # Shared environment & repository configuration templates
-└── deploy/           # Docker, Nginx, and deployment configurations
-    ├── docker/
-    └── nginx/
+- Backend: PHP 8.3+, Laravel 13, REST API, Laravel Sanctum, PHPUnit.
+- Frontend: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4.
+- Database: MySQL (SQLite dapat digunakan untuk test sesuai konfigurasi test).
+- Pembayaran: Midtrans Snap; kredensial default ditujukan untuk Sandbox.
+
+## Menjalankan secara lokal
+
+### Backend
+
+```bash
+cd backend
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-## Documentation Index
+Atur koneksi database di `backend/.env`, lalu siapkan skema dan data contoh:
 
-- [Environment Audit & Setup Guide](docs/guides/environment-setup.md)
-- [Technology Stack Evaluation](docs/architecture/tech-stack-evaluation.md)
-- [Multi-Tenant Architecture & ADRs](docs/architecture/multi-tenancy-and-system-design.md)
-- [Database Design & ERD](docs/database/database-design.md)
-- [REST API & RBAC Specification](docs/api/api-and-rbac-design.md)
-- [Development Roadmap](docs/architecture/roadmap.md)
+```bash
+php artisan migrate --seed
+php artisan serve
+```
+
+Demo seeder hanya berjalan jika `APP_ENV` bukan `production`. Atur `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan URL frontend di `.env` untuk menguji pembayaran sandbox.
+
+### Frontend
+
+Di terminal lain:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Buka `http://localhost:3000`. URL API default adalah `http://127.0.0.1:8000/api/v1`; dapat diubah dengan `NEXT_PUBLIC_API_BASE_URL` pada konfigurasi frontend.
+
+### Test backend
+
+```bash
+cd backend
+php artisan test
+```
+
+## Akun demo
+
+Akun berikut dibuat oleh seeder lokal. README sengaja hanya mencantumkan email; gunakan kredensial yang disediakan secara aman untuk lingkungan lokal.
+
+| Email | Peran |
+|---|---|
+| `admin@shopily.local` | Admin platform |
+| `merchant@technova.local` | Pemilik toko `technova` |
+| `staff@technova.local` | Staf toko `technova` |
+| `owner@kopinusantara.local` | Pemilik toko `kopi-nusantara` |
+| `owner@karsaskin.local` | Pemilik toko `karsa-skin` |
+| `customer@shopily.local` | Customer |
+
+Jangan gunakan akun demo pada deployment publik. Seeder tidak membuat akun demo ketika `APP_ENV=production`.

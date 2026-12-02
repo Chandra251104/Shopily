@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class AnalyticsController extends Controller
 {
@@ -130,14 +131,30 @@ class AnalyticsController extends Controller
      */
     private function resolveDateRange(Request $request): array
     {
-        $from = $request->query('from')
-            ? Carbon::parse((string) $request->query('from'))->startOfDay()
+        $validated = $request->validate([
+            'from' => ['sometimes', 'date_format:Y-m-d'],
+            'to' => ['sometimes', 'date_format:Y-m-d'],
+        ]);
+
+        $from = isset($validated['from'])
+            ? Carbon::createFromFormat('!Y-m-d', $validated['from'])
             : now()->subDays(30)->startOfDay();
+        $to = isset($validated['to'])
+            ? Carbon::createFromFormat('!Y-m-d', $validated['to'])
+            : now()->startOfDay();
 
-        $to = $request->query('to')
-            ? Carbon::parse((string) $request->query('to'))->endOfDay()
-            : now()->endOfDay();
+        if ($from->gt($to)) {
+            throw ValidationException::withMessages([
+                'to' => 'The to date must be on or after the from date.',
+            ]);
+        }
 
-        return [$from, $to];
+        if ($from->diffInDays($to) + 1 > 366) {
+            throw ValidationException::withMessages([
+                'to' => 'The requested date range may not exceed 366 days.',
+            ]);
+        }
+
+        return [$from->startOfDay(), $to->endOfDay()];
     }
 }

@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
@@ -276,6 +277,12 @@ class ProductController extends Controller
             'alt_text' => ['nullable', 'string', 'max:255'],
             'is_primary' => ['sometimes', 'boolean'],
         ]);
+
+        if ($product->images()->count() >= 8) {
+            throw ValidationException::withMessages([
+                'image' => 'A product may have no more than 8 images.',
+            ]);
+        }
 
         $path = $request->file('image')->store("stores/{$store->id}/products/{$product->id}", 'public');
         $isPrimary = $request->boolean('is_primary') || $product->images()->count() === 0;

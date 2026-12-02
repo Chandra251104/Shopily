@@ -23,6 +23,12 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->environment('production')) {
+            $this->command?->warn('Skipping Shopily demo accounts and sample data because APP_ENV=production.');
+
+            return;
+        }
+
         // 1. Platform Super Admin
         $admin = User::updateOrCreate(
             ['email' => 'admin@shopily.local'],

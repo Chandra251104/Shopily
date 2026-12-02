@@ -11,6 +11,33 @@ class AnalyticsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_analytics_rejects_invalid_and_oversized_date_ranges(): void
+    {
+        $owner = User::factory()->create();
+        $token = $owner->createToken('owner')->plainTextToken;
+        $store = $this->withToken($token)->postJson('/api/v1/auth/stores', [
+            'name' => 'Date Range Store',
+        ])->assertCreated()->json('data');
+        $endpoint = "/api/v1/stores/{$store['slug']}/analytics/overview";
+
+        $this->withToken($token)->getJson("{$endpoint}?from=not-a-date&to=2025-01-01")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('from');
+
+        $this->withToken($token)->getJson("{$endpoint}?from=2025-02-01&to=2025-01-01")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('to');
+
+        $this->withToken($token)->getJson("{$endpoint}?from=2025-01-01&to=2026-01-02")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('to');
+
+        $this->withToken($token)->getJson("{$endpoint}?from=2025-01-01&to=2026-01-01")
+            ->assertOk()
+            ->assertJsonPath('data.range.from', '2025-01-01')
+            ->assertJsonPath('data.range.to', '2026-01-01');
+    }
+
     public function test_analytics_overview_is_strictly_tenant_scoped(): void
     {
         config(['services.midtrans.server_key' => 'SB-Mid-server-TESTKEY']);
